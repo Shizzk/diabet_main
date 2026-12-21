@@ -1,0 +1,1364 @@
+"use strict";
+const $ = (q) => document.querySelector(q),
+  modal = $("#modal"),
+  root = $("#site");
+const money = (n) =>
+  n.toLocaleString("ru-RU", { useGrouping: "always" }) + " ₽";
+const esc = (s) =>
+  String(s ?? "").replace(/[<>"'&]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const I = (k, w = 24) =>
+  `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphs[k]}</svg>`;
+const img = (file, alt = "", cls = "") =>
+  `<img src="assets/${file}" alt="${esc(alt)}" class="${cls}">`;
+const L = (href, title, cls = "") =>
+  `<a href="#${href}" class="${cls}">${title}</a>`;
+const B = (cmd, title, cls = "btn", label = "") =>
+  `<button type="button" data-do="${cmd}" class="${cls}" ${label ? 'aria-label="' + label + '"' : ""}>${title}</button>`;
+const action = (href, title, outline = false) =>
+  L(href, title, "btn" + (outline ? " outline" : ""));
+const split = (a, b, cls = "") =>
+  `<div class="split ${cls}"><div>${a}</div><div>${b}</div></div>`;
+const panel = (html, cls = "") =>
+  `<div class="panel stack ${cls}">${html}</div>`;
+const head = (title, r = "") =>
+  `<div class="heading"><h2>${title}</h2>${r}</div>`;
+const tag = (t) => `<div class="tag">${t}</div>`,
+  para = (t) => `<p>${t}</p>`;
+const demo =
+  "<small>Демонстрационный режим. Данные не отправляются, деньги не списываются.</small>";
+const h = copy[1].map((s) => s.replace(/^!/, ""));
+const cats = h.slice(10, 18),
+  phone = "8 (800) 100-5-112";
+const goods = [
+  ["Тест-полоски ДИАКОНТ, 50 шт.", 590, "strips.jpg", 0, "ДИАКОНТ", "Хит"],
+  ["Глюкометр ДИАКОНТ", 1500, "meter.jpg", 1, "ДИАКОНТ", "Хит"],
+  ["Бепантен, мазь 30 г", 549, "balm.png", 5, "Бепантен", "−20%"],
+  ["Протеиновый коктейль, 400 г", 1290, "drink.png", 7, "ДиДи", "Хит"],
+  ["Глюкометр ДИАКОНТ Компакт", 1350, "compact.jpg", 1, "ДИАКОНТ"],
+  ["Глюкометр ДИАКОНТ Войс", 2250, "voice.jpg", 1, "ДИАКОНТ", "Под заказ"],
+  ["Инсулиновая помпа", 85000, "pump.png", 2, "Помпы", "Под заказ"],
+  ["Тонометр автоматический", 3290, "pressure.png", 3, "Тонометры"],
+  ["Ланцеты для прокалывателя, 100 шт.", 350, "needle.png", 4, "ДИАКОНТ"],
+  ["Крем для ухода за кожей стоп", 650, "cream.png", 5, "Уход"],
+  ["Набор для хранения расходников", 790, "kit.png", 6, "Аксессуары"],
+  ["Набор продуктов без сахара", 980, "diet.png", 7, "ДиДи"],
+  ["Тест-полоски ДИАКОНТ, 2 × 50 шт.", 1180, "strips.jpg", 0, "ДИАКОНТ"],
+  ["Тест-полоски ДИАКОНТ, 3 × 50 шт.", 1770, "strips.jpg", 0, "ДИАКОНТ"],
+  ["Иглы для шприц-ручек, 100 шт.", 940, "needle.png", 4, "Иглы"],
+  ["Тест-полоски ДИАКОНТ, 5 × 50 шт.", 2950, "strips.jpg", 0, "ДИАКОНТ"],
+].map(([title, price, image, cat, brand, badge], id) => ({
+  title,
+  price,
+  image,
+  cat,
+  brand,
+  badge,
+  id,
+  out: badge === "Под заказ",
+  pack: { 0: 1, 12: 2, 13: 3, 15: 5 }[id] || 0,
+}));
+const defaults = {
+  cart: { 0: 2 },
+  liked: [0, 1, 2, 3],
+  logged: false,
+  club: false,
+  spent: 2,
+  orders: [],
+  notice: true,
+  plan: 3,
+  points: 0,
+};
+let state = structuredClone(defaults);
+try {
+  Object.assign(
+    state,
+    JSON.parse(localStorage.getItem("diabetrus:v1") || "{}"),
+  );
+} catch {}
+function save() {
+  try {
+    localStorage.setItem("diabetrus:v1", JSON.stringify(state));
+  } catch {}
+}
+let profile = {
+    name: "Анна Иванова",
+    email: "example@mail.ru",
+    phone: "",
+    city: "Челябинск",
+  },
+  pick = 1,
+  comparison = 5,
+  quiz = [],
+  filters = {},
+  page = 1,
+  receipt = null;
+const count = () => Object.values(state.cart).reduce((a, b) => a + b, 0);
+const club = () => state.logged && state.club,
+  limit = () => (state.plan === 12 ? 24 : 6);
+const unit = (p) => (club() && p.pack ? p.pack * 390 : p.price);
+const packs = () =>
+  Object.entries(state.cart).reduce((a, [id, q]) => a + goods[id].pack * q, 0);
+const remaining = () => limit() - state.spent - packs();
+const vk = `<a href="https://vk.com/diabet_174" target="_blank" rel="noopener" class="vk" aria-label="ВКонтакте"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M2 6h3.5c.3 4.7 2.4 6.7 4.2 7.1V6H13v4c1.8-.2 3.8-2 4.5-4H21c-.6 2.7-2.5 4.7-4.1 5.5 1.6.7 4 2.5 5 6H18c-.8-2.2-2.5-4-5-4.3v4.3h-.5C5 17.5 2.2 13.1 2 6Z"/></svg></a>`;
+const info = [
+  ["about", "О магазине"],
+  ["delivery", "Доставка и оплата"],
+  ["club", "Клуб"],
+  ["school", "Школа диабета"],
+  ["contacts", "Контакты"],
+];
+const nav = [
+  ["cat/0", "Тест-полоски"],
+  ["cat/1", "Глюкометры"],
+  ["cat/2", "Помпы"],
+  ["cat/4", "Ланцеты и иглы"],
+  ["cat/5", "Косметика"],
+  ["cat/7", "Питание"],
+  ["brands", "Бренды"],
+];
+const links = (arr) => arr.map(([k, t]) => L(k, t)).join("");
+const search = () =>
+  `<form class="search" data-form="search"><button aria-label="Найти">${I("search", 20)}</button><input name="term" placeholder="Поиск товаров и брендов" aria-label="Поиск товаров и брендов" required maxlength="100"></form>`;
+const logo = () => L("home", img("logo.png", "Жизнь с диабетом"), "logo");
+function header() {
+  return `<header class="wrap"><div class="top"><span>Челябинск · Доставка по России</span><nav>${links(info)}</nav><div class="mobile">${L("contacts", "Контакты")}${B("menu", "Покупателям", "")}</div><div class="social">${vk}</div></div>
+ <div class="mainbar">${logo()}${search()}<a href="tel:88001005112" class="phone">${phone}<small>Звонок бесплатный</small></a>
+ <div class="icons"><a href="#favorites" aria-label="Избранное">${I("heart")}</a>${B("account", I("user-round"), "", "Личный кабинет")}<a href="#cart" aria-label="Корзина">${I("shopping-cart", 20)}<b id="cnt">${count()}</b></a></div></div>
+ <nav class="categories">${B("menu", "Каталог товаров")}${links(nav)}</nav></header>`;
+}
+function footer() {
+  const groups = [
+    [
+      "Покупателям",
+      [
+        info[1],
+        ["returns", "Возврат и обмен"],
+        ["faq", "Вопросы и ответы"],
+        ["reviews", "Отзывы"],
+        ["wholesale", "Оптовые поставки"],
+      ],
+    ],
+    ["Каталог", [...nav.slice(0, 5), ["picker", "Подбор тест-полосок"]]],
+    [
+      "Ассоциация",
+      [
+        ["about", "Об организациях"],
+        info[3],
+        ["paper", "Газета"],
+        info[2],
+        ["project", "Доступный самоконтроль"],
+      ],
+    ],
+    [
+      "Контакты",
+      [
+        ["contacts", phone],
+        ["contacts", "info@diabetrus.ru"],
+        ["contacts", "Челябинск"],
+        ["contacts", "Все контакты"],
+      ],
+    ],
+  ];
+  return `<footer><div class="wrap">${logo()}${vk}<div class="footgrid">${groups.map(([t, l]) => `<div><b>${t}</b>${links(l)}</div>`).join("")}</div>
+<small>Имеются противопоказания. Перед применением проконсультируйтесь с врачом.</small><small>© ${new Date().getFullYear()} Жизнь с диабетом　 ·　 ${L("docs", "Политика конфиденциальности")}　 ·　 МИР</small>
+<small>Прототип для согласования. Цены, отзывы, наличие и условия клуба показаны для примера. ${B("reset", "Сбросить демо", "link")}</small></div></footer>`;
+}
+function intro() {
+  return `<section class="intro"><div class="heroCopy"><div>${h[0]}</div><h1>${h[1]}</h1><p>${h[2]}</p><div class="row">${action("catalog", h[3])}${B("quiz", h[4], "btn outline")}</div></div>${img("hero.png", "Измерение сахара дома")}</section>
+<div class="benefits">${["calendar-days", "shield-check", "truck", "badge-percent"].map((k, i) => `<div>${I(k, 30)}${h[5 + i]}</div>`).join("")}</div>`;
+}
+const categories = () =>
+  `<div class="grid cats">${[0, 1, 6, 7, 8, 9, 10, 11].map((id, i) => L("cat/" + i, img(goods[id].image, cats[i]) + "<b>" + cats[i] + "</b>")).join("")}</div>`;
+function fav(id) {
+  let liked = state.liked.includes(id);
+  return B(
+    "like:" + id,
+    I("heart", 21),
+    "fav" + (liked ? " liked" : ""),
+    liked ? "Убрать из избранного" : "В избранное",
+  );
+}
+const buy = (p) =>
+  B(
+    p.out ? "stock:" + p.id : "add:" + p.id,
+    p.out ? "Сообщить о поступлении" : "В корзину",
+    p.out ? "btn outline" : "btn",
+  );
+function cards(ids) {
+  return `<div class="grid cards">${ids
+    .map((id) => {
+      const p = goods[id];
+      return `<div class="product"><div class="row between"><span class="badge ${p.out ? "grey" : p.badge === "−20%" ? "sale" : ""}">${p.badge || "В наличии"}</span>${fav(id)}</div>${L("item/" + id, img(p.image, p.title) + "<strong>" + p.title + "</strong>")}<small>Рейтинг 4,8 · 124 отзыва</small><b class="price">${money(unit(p))}</b>${buy(p)}</div>`;
+    })
+    .join("")}</div>`;
+}
+function feature(k, file, route, cls = "") {
+  return `<section class="feature ${cls}"><div class="stack">${tag(h[k])}<h2>${h[k + 1]}</h2>${para(h[k + 2])}${k === 31 ? `<div class="row steps">${h.slice(34, 37).join("　　 ")}</div>${B("quiz", h[37])}` : action(route, h[k + 3], k === 62)}</div>${file ? img(file) : ""}</section>`;
+}
+const schoolCards = (ids = [0, 1, 2]) =>
+  `<div class="grid three stories">${ids.map((i) => L("article/" + i, img(["hands", "food", "feet"][i] + ".png") + "<h3>" + h[41 + i * 2] + "</h3><small>" + h[42 + i * 2] + "</small>")).join("")}</div>`;
+function reviews(all = false) {
+  return `<div class="grid ${all ? "two" : "three"}">${Array.from({ length: all ? 6 : 3 }, (_, i) => panel(`<b>${copy[36][3 + i * 2].slice(1)}</b><span class="stars">★★★★★</span>${para(copy[36][4 + i * 2].slice(1))}`, "review")).join("")}</div>`;
+}
+function orgs(full = false) {
+  const t = copy.org;
+  return `<section class="stack"><div class="org mint">${img("logo.png")}<div class="stack"><h2>${t[0]}</h2><h3>${t[1]}</h3>${para(t[2])}${full ? action("contacts", "Контакты", true) : action("about", "Об организации", true)}</div></div><div class="org">${img("rda.webp")}<div><h3>${t[3]}</h3>${para(t[4])}</div></div></section>`;
+}
+
+function step(cmd, v, min = 1, max = 99) {
+  return `<span class="step">${B(cmd + ":-1", "−", v <= min ? "dim" : "", "Уменьшить")}<b>${v}</b>${B(cmd + ":1", "+", v >= max ? "dim" : "", "Увеличить")}</span>`;
+}
+function project() {
+  const d = 119 * comparison - 500;
+  return `<section class="stack" id="project"><div class="feature project"><div class="stack">${tag("Народный проект")}<h2>Доступный самоконтроль</h2><p>Объединяем людей с диабетом, чтобы сделать регулярные покупки тест-полосок доступнее. Сравните стоимость заказа с учётом доставки.</p>${action("club", "Как участвовать в клубе")}</div>${img("project.webp")}</div>
+${head("Сколько стоят тест-полоски?")}
+<div class="split calc"><div class="pack">${img("strips.jpg")}<div class="stack">${tag("ДИАКОНТ · 50 шт.")}<h2>590 ₽</h2>11,80 ₽ за полоску${action("item/0", "К товару", true)}</div></div>
+<div class="bill panel mint stack"><div class="row between"><b>Упаковок в заказе</b>${step("compare", comparison)}</div>
+<div class="line"><a href="https://diabetrus.ru/product/test-poloski-diakont-50sht/" target="_blank" rel="noopener">У нас · 590 ₽/уп. + 500 ₽ за доставку</a><b>${money(comparison * 590 + 500)}</b></div>
+<div class="line"><a href="https://apteka.ru/chelyabinsk/product/test-poloski-diacont-diakont-50-sht-5e327846f5a9ae000141008f/" target="_blank" rel="noopener">Apteka.ru · 709 ₽/уп. с самовывозом</a><b>${money(comparison * 709)}</b></div>
+<h3 role="status">${d > 0 ? "У нас дешевле на " : "Самовывоз в аптеке дешевле на "}${money(Math.abs(d))}</h3></div></div>
+<small>Челябинск, 21 декабря 2026 г. Пример для одинаковых упаковок по 50 штук. Разница до доставки — 119 ₽ за упаковку. Расчёт без взноса, клубных цен и баллов. Перед заказом проверьте цены по ссылкам.</small></section>`;
+}
+const movie = () =>
+  `<section class="feature video"><div class="stack">${tag("Видеообзор · 01:06")}<h2>Как работает глюкометр ДИАКОНТ</h2><p>Как устроена тест-полоска, куда её вставлять и где на экране появится результат измерения.</p>${B("video", I("play", 18) + " Смотреть обзор")}<small>Архивный ролик. Сравнение цен относится к периоду его создания.</small></div>${B("video", img("preview.jpg", "Обзор глюкометра ДИАКОНТ"), "poster")}</section>`;
+const paper = () =>
+  `<section class="feature news"><div class="paperBg">${cover}</div><div class="stack">${tag("Один раз в год")}<h2>Газета<br>«Жизнь с диабетом»</h2><p>Новости общества, истории участников и материалы о повседневной жизни с диабетом.</p>${B("cover", "Рассмотреть обложку")}<small>Эскиз первой полосы. Оригинал выпуска пока не опубликован.</small></div></section>`;
+const song = () =>
+  `<section id="song">${B("listen", I("play"), "listen", "Слушать гимн")}<div>${tag("Гимн организации")}<h3>Жизнь с диабетом</h3></div><div class="wave">${Array.from({ length: 80 }, (_, i) => `<i style="height:${9 + Math.abs(Math.sin(i * 0.155) * Math.sin(i * 1.93)) * 49}px"></i>`).join("")}<input type="range" min="0" max="240" value="0" aria-label="Позиция воспроизведения"></div><span id="time">00:00 / 04:00</span><audio preload="none" src="assets/anthem.mp3"></audio></section>`;
+function home() {
+  return (
+    intro() +
+    `<section>${head(h[9])}${categories()}</section>
+<section>${head(h[18])}${cards([0, 1, 2, 3])}</section>
+${state.notice ? `<aside class="notice row between">${L("club", "Для участников клуба действуют специальные цены. Узнать условия")}${B("dismiss", I("x", 20), "", "Закрыть")}</aside>` : ""}
+${project()}${feature(31, "quiz.png", "", "quiz")}${movie()}
+<section>${head('<span class="tag">' + h[38] + "</span>" + h[39], action("school", h[40], true))}${schoolCards()}</section>
+${feature(47, "", "points", "points")}${feature(62, "group.png", "club", "clubPromo")}
+${orgs()}${paper()}${song()}
+<section>${head(h[51], L("reviews", "Все отзывы →"))}${reviews()}</section>
+${feature(58, "wholesale.png", "wholesale", "wholesale")}`
+  );
+}
+function field(
+  name,
+  title,
+  hint = "",
+  type = "text",
+  value = "",
+  optional = false,
+) {
+  return `<label>${title}<input name="${name}" placeholder="${esc(hint)}" type="${type}" value="${esc(value)}" maxlength="100" ${optional ? "" : "required"}></label>`;
+}
+const check = (title, name = "confirm", required = true) =>
+  `<label class="check"><input type="checkbox" name="${name}" ${required ? "required" : ""}>${title}</label>`;
+const form = (name, body, button) =>
+  `<form class="stack" data-form="${name}">${body}<button class="btn">${button}</button>${demo}</form>`;
+const crumbs = (t) =>
+  `<div class="crumbs">${L("home", "Главная")} / ${esc(t)}</div><h1>${esc(t)}</h1>`;
+const allIds = goods.map((g) => g.id);
+function select(name, arr, active) {
+  return `<select name="${name}" aria-label="${name === "sort" ? "Сортировка" : "Выбор варианта"}">${arr.map((t, i) => `<option value="${i}" ${+active === i ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+}
+function catalogue(c, term = "", brand = "") {
+  const ids = allIds.filter((i) => {
+    let p = goods[i];
+    return (
+      (c == null || p.cat === c) &&
+      (!brand || brand === p.brand) &&
+      (!term ||
+        [p.title, p.brand, cats[p.cat]]
+          .join(" ")
+          .toLowerCase()
+          .includes(term.toLowerCase().replace(/diacont/g, "диаконт")))
+    );
+  });
+  if (term && !ids.length)
+    return (
+      crumbs("Ничего не найдено") +
+      split(
+        "<h2>Попробуйте другой запрос</h2><p>Проверьте название товара или выберите категорию каталога.</p>",
+        panel("<h3>Поиск</h3>" + search()),
+      ) +
+      categories()
+    );
+  const brands = [...new Set(ids.map((i) => goods[i].brand))],
+    f = filters;
+  let list = ids.filter((i) => {
+    let p = goods[i];
+    return (
+      (!Number(f.category) || p.cat === +f.category - 1) &&
+      (!Number(f.brand) || p.brand === brands[f.brand - 1]) &&
+      (!f.available || !p.out) &&
+      unit(p) >= Number(f.min || 0) &&
+      unit(p) <= Number(f.max || 999999)
+    );
+  });
+  list.sort(
+    (a, b) =>
+      Number(goods[a].out) - Number(goods[b].out) ||
+      [0, 1, -1][f.sort || 0] * (unit(goods[a]) - unit(goods[b])),
+  );
+  const title = term
+    ? "Поиск по запросу «" + term + "»"
+    : brand || cats[c] || "Каталог товаров";
+  const filter = `<form data-form="filters" class="stack"><h3>${I("sliders-horizontal", 20)} Фильтры</h3><b>Цена, ₽</b><div class="split"><input type="number" min="0" name="min" value="${esc(f.min)}" placeholder="От" aria-label="От"><input type="number" min="0" name="max" value="${esc(f.max)}" placeholder="До" aria-label="До"></div>
+ <label>Бренд${select("brand", ["Все бренды", ...brands], f.brand)}</label>
+ <label class="check"><input name="available" type="checkbox" ${f.available ? "checked" : ""}>Только в наличии</label>
+ ${c == null ? "<label>Тип товара" + select("category", ["Все товары", ...cats], f.category) + "</label>" : ""}
+ <div class="row"><button class="btn">Применить</button>${B("clear", "Сбросить", "link")}</div></form>`;
+  return (
+    crumbs(title) +
+    (c === 0 || c === 1
+      ? `<aside class="notice row between"><div><h3>Подберите совместимые расходники</h3>Выберите модель глюкометра ДИАКОНТ</div>${action("picker", "Выбрать глюкометр", true)}</aside>`
+      : "") +
+    `<div class="collection"><details class="panel filters" ${innerWidth > 850 ? "open" : ""}><summary>Фильтры</summary>${filter}</details><div class="stack"><div class="row between"><b>Найдено товаров — ${list.length}</b>${select("sort", ["Сначала популярные", "Сначала дешевле", "Сначала дороже"], f.sort)}</div>
+ ${list.length ? cards(list.slice((page - 1) * 6, page * 6)) : "<p>По выбранным условиям товаров нет. Попробуйте сбросить фильтры.</p>"}
+ <div class="row center">${Array.from({ length: Math.ceil(list.length / 6) }, (_, i) => B("page:" + (i + 1), i + 1, "page " + (page === i + 1 ? "active" : ""))).join("")}</div></div></div>`
+  );
+}
+const desc = (p) =>
+  p.pack
+    ? "В комплекте " +
+      p.pack * 50 +
+      " тест-полосок ДИАКОНТ. Сверьте модель вашего прибора с инструкцией на упаковке."
+    : p.cat === 1
+      ? [
+          "Глюкометр для самоконтроля уровня глюкозы.",
+          "Компактная модель для поездок.",
+          "Модель с голосовой функцией.",
+        ][[1, 4, 5].indexOf(p.id)]
+      : p.title +
+        ". Категория «" +
+        cats[p.cat] +
+        "». Перед применением ознакомьтесь с инструкцией производителя.";
+function item(id) {
+  const p = goods[id] || goods[0];
+  return (
+    crumbs(p.title) +
+    `<div class="split item"><div class="picture">${img(p.image, p.title)}</div><div class="stack">
+ ${tag((p.out ? "Нет в наличии" : "В наличии") + " · Артикул D-" + (100 + p.id))}${L("reviews", "Рейтинг 4,8 · 124 отзыва")}<h2>${money(unit(p))}</h2>
+ ${p.pack ? panel("<h3>Клубная цена — " + money(p.pack * 390) + "</h3><p>Пример расчёта. Лимит — 6 упаковок на 3 месяца.</p>" + L("club", "Условия клуба →"), "mint") : ""}
+ <div class="row purchase">${p.out ? "" : step("quantity", pick)}${buy(p)}${fav(p.id)}</div>
+ <h3>Доставка и оплата</h3><p>Доставка по России — 500 ₽. Выберите пункт выдачи СДЭК при оформлении. Оплата онлайн.</p>${L("returns", "Возврат и обмен →")}</div></div>
+ <div class="stack">${details("Описание", desc(p), true)}${details("Характеристики", cats[p.cat] + " · " + p.brand + (p.pack ? " · " + p.pack * 50 + " шт." : ""))}${details("Документы", "Регистрационное удостоверение, сертификаты и инструкция пока не загружены.")}</div>
+ ${p.cat === 1 ? movie() : ""}<section>${head("С этим товаром покупают") + cards([0, 1, 8, 10, 9].filter((i) => i !== id).slice(0, 4))}</section>`
+  );
+}
+const details = (t, body, open = false) =>
+  `<details class="panel" ${open ? "open" : ""}><summary>${t}</summary><p>${body}</p></details>`;
+function picker(model) {
+  if (!["0", "1", "2"].includes(model)) model = undefined;
+  return (
+    crumbs("Подбор тест-полосок") +
+    `<div class="center stack"><h2>Подберём расходники для вашего прибора</h2><p>Выберите модель глюкометра ДИАКОНТ</p></div><div class="split picker">${panel(
+      form(
+        "picker",
+        '<h3>Ваш глюкометр</h3><label>Бренд<input value="ДИАКОНТ" readonly></label><label>Модель глюкометра' +
+          select(
+            "model",
+            [1, 4, 5].map((i) => goods[i].title),
+            model,
+          ) +
+          "</label>",
+        "Показать товары",
+      ),
+      "mint",
+    )}${img("wholesale.png")}</div>
+ ${model == null ? "" : "<section>" + head("Расходники для " + goods[[1, 4, 5][model] || 1].title.replace("Глюкометр ", "")) + "<p>Перед покупкой уточните совместимость полосок и тип прокалывателя по инструкции к вашему комплекту.</p>" + cards([0, 12, 13, 8]) + "</section>"}`
+  );
+}
+
+const keys = () => Object.keys(state.cart);
+const subtotal = () =>
+  keys().reduce((s, id) => s + unit(goods[id]) * state.cart[id], 0);
+const total = () => subtotal() + 500;
+function mini(id, q, editable = false, amount = unit(goods[id])) {
+  const p = goods[id];
+  return `<div class="mini">${L("item/" + id, img(p.image, p.title))}<div class="stack"><b>${L("item/" + id, p.title)}</b><small>${money(amount)} × ${q} = ${money(amount * q)}</small></div>${editable ? `<div class="row">${step("qty:" + id, q)}${B("remove:" + id, I("trash-2", 20), "", "Удалить товар")}</div>` : ""}</div>`;
+}
+function cart(checkout = false) {
+  const empty = keys().length === 0;
+  const summary = panel(
+    `<h3>Ваш заказ</h3>${
+      checkout
+        ? keys()
+            .map((id) => mini(id, state.cart[id]))
+            .join("")
+        : ""
+    }<div class="line">Товары<b>${money(subtotal())}</b></div><div class="line">Доставка СДЭК<b>500 ₽</b></div>${club() ? '<div class="line">Скидка клуба<b>' + money(packs() * 200) + "</b></div>" : ""}<h3 class="line">Итого <b>${money(total())}</b></h3>${checkout ? '<button class="btn" form="checkout">Перейти к оплате</button>' : action("checkout", "Оформить заказ")}<small>Только онлайн-оплата</small>`,
+    "mint",
+  );
+  if (empty)
+    return (
+      crumbs("Корзина") +
+      panel(
+        "<h2>В корзине пока пусто</h2>" +
+          action("catalog", "Перейти в каталог"),
+      )
+    );
+  if (checkout && club() && remaining() < 0)
+    return (
+      crumbs("Клубный лимит превышен") +
+      panel(
+        "Уменьшите количество товаров в корзине до " +
+          (limit() - state.spent) +
+          " уп." +
+          action("cart", "Вернуться в корзину"),
+      )
+    );
+  if (checkout)
+    return (
+      crumbs("Оформление заказа") +
+      `<div class="basket"><form class="stack" id="checkout" data-form="checkout"><h3>1. Контактные данные</h3>
+${field("name", "ФИО", "Иванова Анна Сергеевна", "text", state.logged ? profile.name : "") + field("phone", "Телефон", "+7 (___) ___-__-__", "tel", profile.phone) + field("email", "E-mail", "example@mail.ru", "email", state.logged ? profile.email : "")}
+<h3>2. Доставка СДЭК</h3>${field("town", "Населённый пункт", "", "text", profile.city)}<label>Пункт выдачи<select name="point" required><option value="">Выберите пункт выдачи</option><option>Центральный · демо</option><option>Северный · демо</option></select></label>
+<h3>3. Оплата онлайн</h3><p>Банковская карта. В прототипе используется имитация оплаты.</p>
+${check('Я ознакомился с <a class="link" href="#returns">условиями возврата и обмена</a> и условиями обработки данных.')}${demo}</form>${summary}</div>`
+    );
+  return (
+    crumbs("Корзина") +
+    `<div class="basket"><div class="stack">${club() ? panel(remaining() < 0 ? "Сократите заказ на " + -remaining() + " уп. для соблюдения лимита." : "<h3>Клубные цены применены</h3>Остаток после покупки — " + remaining() + " уп. до " + until(), "mint") : L("club", "Узнать о клубных ценах →", "notice")}${keys()
+      .map((id) => mini(id, state.cart[id], true))
+      .join(
+        "",
+      )}${action("catalog", "Продолжить покупки", true)}</div>${summary}</div>`
+  );
+}
+const until = () => state.until || "6 марта 2027 г.";
+function clubPage() {
+  let c = copy[11];
+  return (
+    crumbs(c[1]) +
+    `<div class="feature"><div class="stack">${tag(c[2])}<h2>${c[3]}</h2><p>${c[4]}</p>${B("account", c[5].slice(1))}</div>${img("group.png")}</div>
+<div class="grid three">${[6, 9, 12].map((i) => panel(tag(c[i]) + "<h3>" + c[i + 1] + "</h3>" + para(c[i + 2]))).join("")}</div>
+${split(panel("<h3>" + c[15] + "</h3>" + para(c[16]) + "<small>" + c[17] + "</small>"), panel("<h3>" + c[18] + '</h3><div class="line">3 месяца <b>1 000 ₽</b></div><div class="line">12 месяцев <b>3 000 ₽</b></div>' + para(c[24]) + B("membership", "Подробнее в кабинете"), "mint"))}`
+  );
+}
+const accNav = [
+  ["account", "Обзор"],
+  ["orders", "Мои заказы"],
+  ["membership", "Клуб и лимиты"],
+  ["ref", "Пригласить друга"],
+  ["personal", "Личные данные"],
+];
+const sampleOrders = [
+  {
+    id: 1024,
+    price: 1480,
+    items: [
+      [0, 2, 390],
+      [8, 1, 200],
+    ],
+    date: "6 декабря",
+    status: "Оплачен",
+  },
+  {
+    id: 1007,
+    price: 1090,
+    items: [[0, 1, 590]],
+    date: "14 ноября",
+    status: "Доставлен",
+  },
+];
+function orders() {
+  return [...state.orders, ...sampleOrders];
+}
+function orderCard(o) {
+  return panel(
+    `<div class="row between"><h3>№ ${o.id} · ${o.status}</h3><b>${money(o.price)}</b></div><small>${o.date} · СДЭК · Доставка 500 ₽</small>${o.items.map((x) => mini(x[0], x[1], false, x[2])).join("")}<div class="row">${B("order:" + o.id, "Подробнее о заказе", "btn outline")}${B("repeat:" + o.id, "Повторить заказ", "btn outline")}</div>`,
+  );
+}
+function membership() {
+  const c = copy[12];
+  return split(
+    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3><p>${c[9]}</p><small>Перед оплатой организация проверит заявку. Если понадобятся уточнения, мы свяжемся с вами.</small></div>`,
+    panel(
+      form(
+        "membership",
+        `<h3>Выберите срок участия</h3><label class="choice"><input type="radio" name="months" value="3" checked>3 месяца <b>1 000 ₽</b></label><label class="choice"><input type="radio" name="months" value="12">12 месяцев <b>3 000 ₽</b></label>${check("Вношу средства от своего имени и со своего счёта")}<small>Демоусловия для тест-полосок — 390 ₽ за 50 шт. Лимит на 3 месяца — 6 упаковок, на год — 24.</small>`,
+        "Отправить на проверку",
+      ),
+      "mint",
+    ),
+  );
+}
+function account(route) {
+  const name = esc(profile.name),
+    item = accNav.find(([a]) => a === route);
+  const title =
+    route === "account"
+      ? "Личный кабинет"
+      : route === "expired"
+        ? "Участие в клубе"
+        : item?.[1] || "Личный кабинет";
+  const bar = `<aside class="accountNav"><b>${I("user", 22)} ${name}</b>${accNav.map(([a, t]) => L(a, t, a === route ? "active" : "")).join("")}${B("logout", "Выйти", "")}</aside>`;
+  let body = "";
+  if (route === "orders") body = orders().map(orderCard).join("");
+  else if (route === "membership") body = membership();
+  else if (route === "ref")
+    body = split(
+      panel(
+        "<h3>Приглашайте близких.<br>Получайте 5% бонусами.</h3>" +
+          para(copy[14][9]) +
+          para(
+            "Используйте бонусы для покупок по розничным ценам. За повторные заказы приглашённого бонусы ему начисляются по правилам программы.",
+          ),
+        "mint",
+      ),
+      panel(
+        '<h3>Реферальная ссылка</h3><input readonly id="ref" value="https://diabetrus.ru/?ref=anna1024" aria-label="Реферальная ссылка">' +
+          B("copyref", I("copy", 18) + " Скопировать") +
+          "<h3>Статистика</h3>12 переходов · 4 регистрации · 2 заказа",
+      ),
+    );
+  else if (route === "personal")
+    body = panel(
+      form(
+        "profile",
+        field("name", "ФИО", "", "text", profile.name) +
+          field("email", "E-mail", "", "email", profile.email) +
+          field(
+            "phone",
+            "Телефон",
+            "+7 (___) ___-__-__",
+            "tel",
+            profile.phone,
+            true,
+          ) +
+          field("city", "Населённый пункт", "", "text", profile.city) +
+          B("password", "Изменить пароль", "link"),
+        "Сохранить изменения",
+      ),
+    );
+  else if (route === "expired" || !club())
+    body = split(
+      panel(
+        "<h3>" +
+          (route === "expired" ? "Срок клубных цен завершён" : "Клубные цены") +
+          "</h3>Сейчас действуют обычные цены. История заказов сохранена." +
+          action("membership", "Выбрать срок участия"),
+        "mint",
+      ),
+      panel(
+        "<h3>Программа баллов</h3>" +
+          h[49] +
+          action("orders", "Мои заказы", true),
+      ),
+    );
+  else
+    body = `<div class="feature dashboard"><div class="stack">${tag("Жизнь с диабетом / Клуб")}<h2>Забота о вас — каждый день</h2>Участие активно до ${until()}${action("membership", "Управлять участием", true)}</div>${img("group.png")}</div>
+ <div class="grid three">${[state.plan + " мес. · Срок участия", limit() - state.spent + " уп. · Доступно", orders().length + " · Заказы"].map((t) => panel("<b>" + t + "</b>")).join("")}</div>
+ ${panel(`<h3>Ваши доступные лимиты</h3>ДИАКОНТ · использовано ${state.spent} из ${limit()} упаковок<progress max="${limit()}" value="${state.spent}"></progress><p>Осталось ${limit() - state.spent} уп. до ${until()}</p>${action("cat/0", "Купить расходники")}`)}
+ <h3>Последний заказ</h3>${orderCard(orders()[0])}`;
+  return (
+    crumbs(title) +
+    `<div class="account">${bar}<div class="stack">${body}<div class="row demoTools"><small>Показать режим</small>${B("mode:active", "Участник", "link")}${B("mode:expired", "Срок истёк", "link")}${B("mode:normal", "Вне клуба", "link")}</div></div></div>`
+  );
+}
+function contact(wholesale) {
+  const c = copy[wholesale ? 23 : 22];
+  return (
+    crumbs(c[1]) +
+    split(
+      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : vk}</div>`,
+      panel(
+        form(
+          "request",
+          "<h3>" +
+            c[4] +
+            "</h3>" +
+            (wholesale
+              ? field("firm", "Организация", "Название компании") +
+                field("phone", "Телефон", "", "tel")
+              : "") +
+            field("name", wholesale ? "Контактное лицо" : "Имя") +
+            field("email", "E-mail", "", "email") +
+            '<label>Сообщение<textarea placeholder="Ваш вопрос" required></textarea></label>',
+          wholesale ? "Оставить заявку" : "Отправить",
+        ),
+        "grey",
+      ),
+    )
+  );
+}
+function article(id) {
+  let c = copy[27],
+    t = h[41 + id * 2],
+    sections = [5, 7, 9, 11, 13, 15].map((i) => [c[i], c[i + 1]]);
+  if (id === 1)
+    sections = [
+      [
+        "С чего начать",
+        "Запишите, что вы обычно едите в течение недели. Сохраните привычное расписание и отметьте, в какое время обедать удобнее всего. С этим дневником проще подготовиться к консультации.",
+      ],
+      [
+        "Покупки на неделю",
+        "Составьте список продуктов для нескольких привычных блюд и сравните размер порций на этикетках. Обратите внимание, на какой вес указано количество углеводов.",
+      ],
+      [
+        "Вопросы к специалисту",
+        "Обсудите с врачом или диетологом размер порций, режим питания и ваши предпочтения. Индивидуальные рекомендации зависят от лечения.",
+      ],
+    ];
+  if (id === 2)
+    sections = [
+      [
+        "Ежедневный осмотр",
+        "Выберите удобное место с хорошим освещением. Чтобы увидеть подошвы, можно использовать зеркало или попросить близкого человека помочь.",
+      ],
+      [
+        "Обувь и носки",
+        "Проверяйте внутреннюю поверхность обуви перед тем, как её надеть. Следите за складками и грубыми швами, которые могут натирать кожу.",
+      ],
+      [
+        "Когда задать вопрос врачу",
+        "Если заметили повреждение кожи, покраснение или отёк, свяжитесь с медицинским специалистом. Обсудите на приёме, как подбирать обувь и средства ухода.",
+      ],
+    ];
+  return (
+    crumbs(t) +
+    `<div class="article"><div class="stack"><small>${id ? h[42 + id * 2] : c[2]}</small>${img(["hands", "food", "feet"][id] + ".png", t, "wide")}${id ? "" : para(c[3]) + para(c[4])}${sections.map(([a, b], i) => `<h3 id="part${i}">${a}</h3><p>${b}</p>`).join("")}${id ? "" : panel("<b>" + c[17] + "</b>" + c[18], "mint")}<small>${c[19]}</small>${id ? "" : "<b>Источники</b><small>" + c[21] + "<br>" + c[22] + "</small>"}
+<h3>Поделиться</h3><div class="row"><a class="btn outline" href="https://vk.com/share.php?url=${encodeURIComponent(location.href)}" target="_blank" rel="noopener">ВКонтакте</a>${B("copyarticle", "Скопировать ссылку", "btn outline")}</div></div>
+${panel("<h3>В этой статье</h3>" + sections.map(([a], i) => B("jump:part" + i, i + 1 + ". " + a, "link")).join(""), "mint")}</div><section>${head("Читайте также", action("school", "Все статьи", true))}${schoolCards([0, 1, 2].filter((k) => k !== id))}</section>`
+  );
+}
+
+function view(route, arg) {
+  const n = Number(arg),
+    t = copy[24],
+    faq = copy[25];
+  switch (route) {
+    case "catalog":
+      return catalogue();
+    case "cat":
+      return catalogue(n);
+    case "search":
+      return catalogue(null, arg);
+    case "item":
+      return item(n);
+    case "cart":
+    case "checkout":
+      return cart(route === "checkout");
+    case "favorites":
+      return (
+        crumbs("Избранное") +
+        (state.liked.length
+          ? cards(state.liked)
+          : panel(
+              "Здесь будут товары, которые вы отметили сердечком." +
+                action("catalog", "Перейти в каталог"),
+            ))
+      );
+    case "brands":
+      return (
+        crumbs("Бренды") +
+        '<div class="grid">' +
+        ["ДИАКОНТ", "Бепантен", "ДиДи"]
+          .map((b) => action("brand/" + b, b, true))
+          .join("") +
+        "</div>" +
+        cards([0, 1, 4, 5])
+      );
+    case "brand":
+      return catalogue(null, "", arg);
+    case "club":
+      return clubPage();
+    case "account":
+    case "orders":
+    case "membership":
+    case "ref":
+    case "personal":
+    case "expired":
+      return state.logged
+        ? account(route)
+        : crumbs("Личный кабинет") +
+            panel(
+              "Войдите, чтобы увидеть свои заказы и условия участия в клубе." +
+                B("account", "Войти"),
+            );
+    case "picker":
+      return picker(arg);
+    case "result":
+      return (
+        crumbs("Подходящие модели") +
+        para(
+          "Сравните особенности приборов и стоимость расходников перед покупкой.",
+        ) +
+        cards([
+          ...new Set([
+            quiz.includes("voice")
+              ? 5
+              : quiz.includes("compact") || quiz.includes("cheap")
+                ? 4
+                : 1,
+            1,
+            4,
+            5,
+          ]),
+        ]) +
+        B("quiz", "Пройти подбор заново", "btn outline")
+      );
+    case "school":
+      return (
+        crumbs("Школа диабета") +
+        `<div class="row">${["Все статьи", "Профилактика", "Питание", "Уход"].map((a, i) => action("school/" + i, a, i !== (n || 0))).join("")}</div>` +
+        schoolCards([1, 2, 3].includes(n) ? [n - 1] : undefined) +
+        paper()
+      );
+    case "article":
+      return article([1, 2].includes(n) ? n : 0);
+    case "paper":
+      return crumbs("Газета") + paper() + song();
+    case "project":
+      return (
+        crumbs("Доступный самоконтроль") +
+        project() +
+        movie() +
+        cards([1, 4, 5, 0])
+      );
+    case "about":
+      return crumbs("Об организациях") + orgs(true) + song() + paper();
+    case "contacts":
+    case "wholesale":
+      return contact(route === "wholesale");
+    case "delivery":
+      return (
+        crumbs(t[1]) +
+        split(
+          panel(I("truck", 36) + "<h3>" + t[2] + "</h3>" + t[3], "mint"),
+          panel(I("credit-card", 36) + "<h3>" + t[4] + "</h3>" + t[5]),
+        ) +
+        action("catalog", "Перейти в каталог")
+      );
+    case "faq":
+      return (
+        crumbs(faq[1]) +
+        [2, 4, 6, 8].map((i) => details(faq[i], faq[i + 1], i === 2)).join("") +
+        action("contacts", "Задать вопрос", true)
+      );
+    case "docs":
+      return (
+        crumbs("Документы и условия") +
+        details(
+          "Реквизиты продавца",
+          "Реквизиты будут добавлены после согласования.",
+          true,
+        ) +
+        details("Оферта", "Текст оферты на согласовании.") +
+        details(
+          "Политика конфиденциальности",
+          "Прототип не отправляет формы на сервер. Для демонстрации корзины и избранного используется хранилище браузера.",
+        ) +
+        action("returns", "Возврат и обмен", true)
+      );
+    case "returns":
+      return (
+        crumbs("Возврат и обмен") +
+        panel(
+          "Проект условий магазина. Тест-полоски надлежащего качества возврату не подлежат. Обмен глюкометра предусмотрен при заводском браке. По вопросам качества свяжитесь с магазином. Условия требуют юридического согласования." +
+            action("contacts", "Связаться с нами"),
+        )
+      );
+    case "points":
+      return (
+        crumbs("Программа баллов") +
+        feature(47, "", "account", "points").replace(
+          "Как работают баллы",
+          "Личный кабинет",
+        ) +
+        panel(
+          "Начисляем 5% за повторные покупки вне клуба. Баллы можно использовать при покупке по розничным ценам. Один балл равен одному рублю." +
+            action("ref", "Пригласить друга"),
+        )
+      );
+    case "reviews":
+      return (
+        crumbs("Отзывы покупателей") +
+        "<small>" +
+        copy[36][2] +
+        "</small>" +
+        reviews(true) +
+        '<div class="row center">' +
+        B("review", "Оставить отзыв") +
+        "</div>"
+      );
+    case "reset":
+      return (
+        crumbs("Восстановление пароля") +
+        split(
+          "<h2>Забыли пароль?</h2><p>Укажите адрес аккаунта, чтобы получить ссылку для восстановления доступа.</p>",
+          panel(
+            form(
+              "recover",
+              field("email", "E-mail", "", "email"),
+              "Отправить ссылку",
+            ),
+            "grey",
+          ),
+        )
+      );
+    case "thanks": {
+      const o = orders()[0];
+      return (
+        crumbs("Спасибо за заказ!") +
+        panel(
+          "<h2>Заказ № " +
+            o.id +
+            " · " +
+            o.status +
+            "</h2>" +
+            esc(o.place || "Челябинск") +
+            " · " +
+            money(o.price) +
+            " с доставкой" +
+            demo +
+            action("orders", "Мои заказы") +
+            action("catalog", "Продолжить покупки", true),
+          "mint",
+        )
+      );
+    }
+    case "failed":
+      return (
+        crumbs("Оплата не завершена") +
+        panel(
+          "Корзина сохранена. Можно повторить оформление." +
+            action("checkout", "Вернуться к оплате"),
+        )
+      );
+    default:
+      return home();
+  }
+}
+function routeInfo() {
+  let [route, ...args] = location.hash.slice(1).split("/");
+  let arg;
+  try {
+    arg = args.length ? decodeURIComponent(args.join("/")) : undefined;
+  } catch {}
+  return [route || "home", arg];
+}
+function render(scroll = false) {
+  const [route, arg] = routeInfo();
+  root.innerHTML =
+    header() +
+    `<main id="content" class="wrap ${route === "home" ? "home" : "inner"}">${view(route, arg)}</main>` +
+    footer();
+  document.title =
+    ($("h1")?.textContent.replace(/\s+/g, " ") || "Магазин") +
+    " · Жизнь с диабетом";
+  const au = $("audio");
+  if (au) {
+    au.onplay = () => {
+      $(".listen").innerHTML = I("pause");
+      $(".listen").ariaLabel = "Пауза";
+    };
+    au.onpause = () => {
+      $(".listen").innerHTML = I("play");
+      $(".listen").ariaLabel = "Слушать гимн";
+    };
+    $(".wave input").oninput = (e) => (au.currentTime = +e.target.value);
+    au.ontimeupdate = () => {
+      let t = au.currentTime;
+      $(".wave input").value = t;
+      $("#time").textContent =
+        [Math.floor(t / 60), Math.floor(t % 60)]
+          .map((n) => String(n).padStart(2, "0"))
+          .join(":") + " / 04:00";
+      document
+        .querySelectorAll(".wave i")
+        .forEach((el, i) => (el.style.background = i * 3 < t ? "#ffae79" : ""));
+    };
+  }
+  if (scroll) window.scrollTo(0, 0);
+}
+function closeModal() {
+  modal.querySelector("video")?.pause();
+  modal.close();
+  modal.innerHTML = "";
+}
+function pop(title, body, cls = "") {
+  modal.className = cls;
+  modal.innerHTML = `<div class="stack"><div class="heading"><h2>${title}</h2>${B("close", I("x"), "close", "Закрыть")}</div>${body}</div>`;
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function go(path) {
+  closeModal();
+  if (routeInfo().join("/") === path || location.hash === "#" + path)
+    render(true);
+  else location.hash = path;
+}
+window.onhashchange = () => {
+  closeModal();
+  filters = {};
+  page = pick = 1;
+  render(true);
+  if (
+    !state.logged &&
+    ["account", "orders", "membership", "personal", "ref"].includes(
+      routeInfo()[0],
+    )
+  )
+    auth();
+};
+let timer;
+function toast(msg) {
+  const t = $(".toast");
+  clearTimeout(timer);
+  t.hidden = false;
+  t.textContent = msg;
+  timer = setTimeout(() => (t.hidden = true), 2900);
+}
+function auth(reg = false) {
+  pop(
+    reg ? "Создать аккаунт" : "Добро пожаловать",
+    `<div class="row">${B("login", "Вход", reg ? "link" : "chosen")}${B("reg", "Регистрация", reg ? "chosen" : "link")}</div>` +
+      form(
+        "auth",
+        (reg ? field("name", "Имя", "Ваше имя") : "") +
+          field("email", "E-mail", "example@mail.ru", "email") +
+          field("pass", "Пароль", "Только тестовые данные", "password") +
+          (reg ? check("Я согласен с условиями обработки данных") : ""),
+        reg ? "Зарегистрироваться" : "Войти",
+      ) +
+      (reg ? "" : L("reset", "Забыли пароль?", "link")) +
+      B("demo", "Войти в демо-кабинет", "btn outline") +
+      "<small>Для просмотра не вводите настоящий пароль.</small>",
+  );
+}
+function enter(member = false) {
+  state.logged = true;
+  state.club = member;
+  save();
+  let route = routeInfo()[0];
+  go(
+    ["orders", "membership", "personal", "ref"].includes(route)
+      ? route
+      : "account",
+  );
+}
+function showQuiz() {
+  const qs = [
+    [
+      "Где будете пользоваться прибором?",
+      ["Дома", "В поездках", "Дома и в дороге"],
+      ["home", "compact", "both"],
+    ],
+    [
+      "Что для вас важнее?",
+      ["Небольшой размер", "Голосовое сопровождение", "Простое управление"],
+      ["compact", "voice", "simple"],
+    ],
+    [
+      "Какой бюджет вам подходит?",
+      ["До 1 500 ₽", "До 2 500 ₽", "Важнее функции"],
+      ["cheap", "mid", "any"],
+    ],
+  ];
+  let q = qs[quiz.length];
+  if (!q) {
+    go("result");
+    return;
+  }
+  pop(
+    "Подбор глюкометра",
+    tag("Шаг " + (quiz.length + 1) + " из 3") +
+      '<progress max="3" value="' +
+      (quiz.length + 1) +
+      '"></progress><h3>' +
+      q[0] +
+      "</h3>" +
+      q[1].map((s, i) => B("answer:" + q[2][i], s, "btn outline")).join("") +
+      (quiz.length ? B("back", "Назад", "link") : ""),
+  );
+}
+function allowed() {
+  if (club() && remaining() < 0) {
+    pop(
+      "Достигнут лимит клубной покупки",
+      para(
+        "Доступно упаковок ДИАКОНТ до " +
+          until() +
+          " — " +
+          (limit() - state.spent) +
+          ". В корзине уже " +
+          packs() +
+          ".",
+      ) +
+        action("cart", "В корзину") +
+        action("club", "Условия клуба", true),
+    );
+    return false;
+  }
+  return true;
+}
+function changeCart(id, d) {
+  let v = state.cart[id] || 0;
+  state.cart[id] = Math.max(1, Math.min(99, v + d));
+  if (d > 0 && !allowed()) {
+    if (v) state.cart[id] = v;
+    else delete state.cart[id];
+    return false;
+  }
+  save();
+  return true;
+}
+async function clipboard(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast("Ссылка скопирована");
+  } catch {
+    pop(
+      "Ссылка для копирования",
+      '<input readonly value="' + esc(value) + '">',
+    );
+    modal.querySelector("input").select();
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".skip")) {
+    e.preventDefault();
+    $("main").tabIndex = -1;
+    $("main").focus();
+    return;
+  }
+  if (e.target === modal) {
+    closeModal();
+    return;
+  }
+  if (e.target.closest('a[href^="#"]')) {
+    closeModal();
+    return;
+  }
+  const b = e.target.closest("[data-do]");
+  if (!b) return;
+  const [op, v, w] = b.dataset.do.split(":"),
+    id = Number(v);
+  switch (op) {
+    case "close":
+      closeModal();
+      break;
+    case "menu":
+      pop(
+        "Каталог товаров",
+        '<div class="grid two">' +
+          cats.map((c, i) => L("cat/" + i, c, "menuItem")).join("") +
+          "</div>" +
+          action("catalog", "Все товары") +
+          '<div class="row">' +
+          links([
+            ...info,
+            ["picker", "Подбор тест-полосок"],
+            ["brands", "Бренды"],
+            ["paper", "Газета"],
+            ["project", "Доступный самоконтроль"],
+            ["faq", "Вопросы и ответы"],
+          ]) +
+          "</div>",
+        "large",
+      );
+      break;
+    case "account":
+    case "membership":
+      if (state.logged || op === "membership") go(op);
+      else auth();
+      break;
+    case "login":
+    case "reg":
+      auth(op === "reg");
+      break;
+    case "demo":
+      enter(true);
+      break;
+    case "logout":
+      state.logged = state.club = false;
+      save();
+      go("home");
+      break;
+    case "reset":
+      state = structuredClone(defaults);
+      save();
+      location.hash = "home";
+      location.reload();
+      break;
+    case "mode":
+      state.club = v === "active";
+      save();
+      go(v === "expired" ? "expired" : "account");
+      break;
+    case "like":
+      state.liked = state.liked.includes(id)
+        ? state.liked.filter((n) => n !== id)
+        : [...state.liked, id];
+      save();
+      if (routeInfo()[0] === "favorites") render();
+      else b.outerHTML = fav(id);
+      toast(state.liked.includes(id) ? "В избранном" : "Удалено из избранного");
+      break;
+    case "dismiss":
+      b.parentElement.remove();
+      state.notice = false;
+      save();
+      break;
+    case "quantity":
+      pick = Math.min(99, Math.max(1, pick + id));
+      b.parentElement.outerHTML = step("quantity", pick);
+      break;
+    case "compare":
+      comparison = Math.min(99, Math.max(1, comparison + id));
+      $("#project").outerHTML = project();
+      break;
+    case "add":
+      if (
+        changeCart(
+          id,
+          routeInfo()[0] === "item" && Number(routeInfo()[1]) === id ? pick : 1,
+        )
+      ) {
+        $("#cnt").textContent = count();
+        pop(
+          "Товар в корзине",
+          mini(id, state.cart[id]) +
+            action("cart", "Перейти в корзину") +
+            B("close", "Продолжить покупки", "btn outline"),
+        );
+      }
+      break;
+    case "qty":
+      if (changeCart(id, +w)) render();
+      break;
+    case "remove":
+      delete state.cart[id];
+      save();
+      render();
+      break;
+    case "stock":
+      pop(
+        "Сообщить о поступлении",
+        para(goods[id].title) +
+          form("request", field("email", "E-mail", "", "email"), "Подписаться"),
+      );
+      break;
+    case "clear":
+      page = 1;
+      filters = {};
+      render();
+      break;
+    case "page":
+      page = id;
+      render();
+      $(".collection").scrollIntoView();
+      break;
+    case "quiz":
+      quiz = [];
+      showQuiz();
+      break;
+    case "answer":
+      quiz.push(v);
+      showQuiz();
+      break;
+    case "back":
+      quiz.pop();
+      showQuiz();
+      break;
+    case "cover":
+      pop("Газета «Жизнь с диабетом»", cover, "coverDialog");
+      break;
+    case "listen": {
+      let a = $("audio");
+      a.paused
+        ? a.play().catch(() => toast("Не удалось запустить гимн"))
+        : a.pause();
+      break;
+    }
+    case "video":
+      $("audio")?.pause();
+      pop(
+        "Глюкометр ДИАКОНТ",
+        '<video controls autoplay playsinline src="assets/diacont.mp4"></video>',
+        "large",
+      );
+      break;
+    case "order": {
+      let o = orders().find((o) => o.id === id);
+      pop(
+        "Заказ № " + id,
+        para(esc(o.place || "Челябинск · СДЭК")) +
+          o.items.map((x) => mini(x[0], x[1], false, x[2])).join("") +
+          "<b>С доставкой " +
+          money(o.price) +
+          "</b>" +
+          (o.live && o.status === "Оплачен"
+            ? B("cancel:" + id, "Отменить демозаказ", "btn outline")
+            : ""),
+      );
+      break;
+    }
+    case "cancel": {
+      let o = state.orders.find((o) => o.id === id);
+      if (!o || o.status !== "Оплачен") break;
+      o.status = "Отменён";
+      state.spent = Math.max(0, state.spent - o.used);
+      save();
+      closeModal();
+      render();
+      break;
+    }
+    case "repeat": {
+      const o = orders().find((o) => o.id === id);
+      let old = state.cart;
+      state.cart = Object.fromEntries(o.items.map(([i, q]) => [i, q]));
+      if (!allowed()) {
+        state.cart = old;
+        break;
+      }
+      save();
+      go("cart");
+      break;
+    }
+    case "copyref":
+      clipboard($("#ref").value);
+      break;
+    case "copyarticle":
+      clipboard(location.href);
+      break;
+    case "jump":
+      $("#" + v).scrollIntoView({ behavior: "smooth" });
+      break;
+    case "password":
+      pop(
+        "Изменить пароль",
+        form(
+          "request",
+          field("password", "Новый пароль", "Тестовый пароль", "password"),
+          "Сохранить",
+        ),
+      );
+      break;
+    case "review":
+      pop(
+        "Оставить отзыв",
+        form(
+          "request",
+          field("name", "Имя") +
+            "<label>Ваш отзыв<textarea required></textarea></label>",
+          "Отправить",
+        ),
+      );
+      break;
+    case "approve":
+      pop(
+        "Заявка проверена",
+        demo +
+          "<h3>Взнос на уставную деятельность</h3>" +
+          B(
+            "donate:" + v,
+            "Имитировать оплату " + money(id === 3 ? 1000 : 3000),
+          ),
+      );
+      break;
+    case "donate": {
+      let d = new Date();
+      d.setMonth(d.getMonth() + id);
+      state.until = d.toLocaleDateString("ru-RU", { dateStyle: "long" });
+      state.club = true;
+      state.spent = 0;
+      state.plan = id;
+      save();
+      go("account");
+      toast("Спасибо за поддержку! Демоучастие активно.");
+      break;
+    }
+    case "pay": {
+      if (!receipt || !allowed()) break;
+      state.orders.unshift(receipt);
+      state.spent += receipt.used;
+      state.cart = {};
+      receipt = null;
+      save();
+      go("thanks");
+      break;
+    }
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.name === "sort") {
+    filters.sort = +e.target.value;
+    page = 1;
+    render();
+  }
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target,
+    d = Object.fromEntries(new FormData(f));
+  switch (f.dataset.form) {
+    case "search":
+      if (d.term.trim()) go("search/" + encodeURIComponent(d.term.trim()));
+      break;
+    case "auth":
+      profile.name = d.name || profile.name;
+      profile.email = d.email;
+      enter(false);
+      break;
+    case "filters":
+      filters = { sort: filters.sort, ...d };
+      page = 1;
+      render();
+      $(".collection").scrollIntoView();
+      break;
+    case "picker":
+      go("picker/" + d.model);
+      break;
+    case "membership":
+      pop(
+        "Заявка на проверке",
+        "<p>В прототипе можно показать следующий этап после одобрения заявки.</p>" +
+          B("approve:" + d.months, "Имитировать одобрение") +
+          demo,
+      );
+      break;
+    case "checkout":
+      if (allowed()) {
+        receipt = {
+          id: 1025 + state.orders.length,
+          status: "Оплачен",
+          live: true,
+          price: total(),
+          used: club() ? packs() : 0,
+          items: keys().map((i) => [+i, state.cart[i], unit(goods[i])]),
+          place: "СДЭК · " + d.point,
+          date: new Date().toLocaleDateString("ru-RU"),
+        };
+        pop(
+          "Оплата заказа",
+          para(esc(d.town) + " · " + esc(d.point)) +
+            demo +
+            B("pay", "Имитировать оплату " + money(total())) +
+            action("failed", "Отменить оплату", true),
+        );
+      }
+      break;
+    case "profile":
+      profile = d;
+      render();
+      toast("Данные изменены до перезагрузки страницы");
+      break;
+    case "recover":
+      pop(
+        "Проверьте почту",
+        "В прототипе письмо не отправляется." +
+          B("login", "Вернуться ко входу"),
+      );
+      break;
+    default:
+      f.reset();
+      pop(
+        "Спасибо!",
+        "Это демонстрация формы. Данные не отправлены." + B("close", "Понятно"),
+      );
+  }
+});
+modal.addEventListener("cancel", () => closeModal());
+render();
