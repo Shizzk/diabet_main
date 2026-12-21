@@ -31,6 +31,10 @@
   --mint: #f0f7f2;
   --line: #e2eae5;
   --rad: 14px;
+  --ease: cubic-bezier(.22, .68, .25, 1);
+  --fade: 280ms var(--ease);
+  --lift: 360ms var(--ease);
+  --zoom: 480ms var(--ease);
   --gutter: clamp(28px, 3.889vw, 56px);
 }
 * {
@@ -83,10 +87,6 @@ button {
 }
 a {
   text-decoration: none;
-}
-a:hover,
-button:hover {
-  color: #367354;
 }
 button:focus-visible,
 a:focus-visible,
@@ -191,8 +191,7 @@ small {
   color: var(--muted);
   line-height: 1.5;
 }
-.link,
-.crumbs a:hover {
+.link {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -218,11 +217,6 @@ small {
   line-height: 22px;
   padding: 14px 24px;
   text-align: center;
-  transition: background 0.16s;
-}
-.btn:hover {
-  background: #e95f25;
-  color: white;
 }
 .outline,
 .page {
@@ -231,9 +225,7 @@ small {
   background: white;
   color: var(--ink);
 }
-.outline:hover,
-.page.active,
-.page:hover {
+.page.active {
   background: var(--ink);
   color: white;
 }
@@ -515,7 +507,7 @@ header.wrap {
 }
 .benefits {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 282px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
 }
 .benefits > div {
@@ -525,7 +517,7 @@ header.wrap {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 2px 16px 16px;
+  padding: 16px;
   font-weight: 700;
 }
 .benefits svg {
@@ -539,21 +531,17 @@ header.wrap {
   flex-direction: column;
   gap: 16px;
   padding: 0 16px 16px;
-  transition: transform 0.18s;
-}
-.cats a:hover,
-.stories a:hover {
-  transform: translateY(-3px);
 }
 .cats a {
   height: 214px;
 }
 .cats img,
 .stories img {
+  transform-origin: center top;
   height: 160px;
   width: 100%;
 }
-.cats a:nth-child(-n + 2) img {
+.cats img {
   object-fit: contain;
   background: white;
   mix-blend-mode: multiply;
@@ -611,8 +599,10 @@ header.wrap {
   padding: 5px;
   color: var(--green);
 }
-.fav.liked svg {
+.fav.liked {
   color: #ed672e;
+}
+.fav.liked svg {
   fill: #fff0e8;
 }
 .product .btn {
@@ -694,10 +684,28 @@ header.wrap {
   grid-template-columns: 44% 56%;
 }
 .video .poster {
+  position: relative;
   height: 100%;
+  background: radial-gradient(ellipse at center, white, #d9eae0);
 }
-.video img {
-  object-fit: cover;
+.video .poster img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  padding: 18px;
+}
+.poster svg {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 58px;
+  height: 58px;
+  padding: 16px 14px 16px 18px;
+  color: white;
+  fill: currentColor;
+  background: var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 16px #173f3833;
+  transition: background-color var(--fade), transform var(--lift);
 }
 .video h2 {
   font-size: 34px;
@@ -948,8 +956,7 @@ footer small {
   margin-top: 32px;
   font-size: 12px;
 }
-footer .link,
-footer a:hover {
+footer .link {
   color: white;
   text-decoration: underline;
 }
@@ -1007,6 +1014,10 @@ footer a:hover {
   height: 420px;
   object-fit: contain;
   mix-blend-mode: multiply;
+}
+.picture img[src$="compact.jpg"] {
+  max-width: 300px;
+  max-height: 300px;
 }
 .item {
   gap: 40px;
@@ -1066,8 +1077,7 @@ footer a:hover {
   font-weight: 600;
   justify-content: start;
 }
-.accountNav a.active,
-.menuItem:hover {
+.accountNav a.active {
   color: white;
   background: var(--ink);
 }
@@ -1128,9 +1138,31 @@ dialog .heading {
 dialog h2 {
   font-size: 25px;
 }
-dialog .chosen {
-  color: var(--green);
-  font-weight: bold;
+.authTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: #ecf3ef;
+  border-radius: 14px;
+}
+.authTabs button {
+  min-height: 44px;
+  font-weight: 700;
+  border-radius: 10px;
+  color: #355d50;
+}
+.authTabs [aria-selected="true"] {
+  color: white;
+  background: #205542;
+  box-shadow: 0 2px 5px #123b3026;
+}
+.auth [hidden] {
+  display: none;
+}
+@media (max-width: 374px) {
+  .authTabs button {
+    font-size: 14px;
+  }
 }
 .close {
   width: 36px;
@@ -1479,7 +1511,7 @@ dialog #cover {
     line-height: 22px;
   }
   .intro img {
-    height: 250px;
+    height: max(250px, 51vw);
     min-height: 0;
   }
   .intro .row {
@@ -1487,7 +1519,7 @@ dialog #cover {
     flex-direction: column;
   }
   .benefits {
-    grid-template-columns: minmax(0, 322px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
   .benefits > div {
@@ -1862,5 +1894,162 @@ dialog #cover {
   }
   .top > span {
     font-size: 13px;
+  }
+}
+
+/* Transitions live on the resting state so pointer exit is as soft as entry. */
+:where(a, button, summary, .check, .choice, select, textarea, input, .search,
+       .product, .mini, details.panel, .wave i) {
+  transition:
+    color var(--fade), background-color var(--fade), border-color var(--fade),
+    text-decoration-color var(--fade), box-shadow var(--lift), transform var(--lift);
+}
+:is(.icons, .search, .notice, .mini, .fav, .btn, .close, .listen) svg {
+  transition: transform var(--lift), fill var(--fade);
+}
+.fav svg {
+  fill: transparent;
+}
+.fav, .step button {
+  border-radius: 10px;
+}
+:is(.product, .mini, .cats, .stories, .poster, .logo) img {
+  transition: transform var(--zoom);
+}
+.poster {
+  overflow: hidden;
+  border-radius: var(--rad);
+}
+:is(.top nav, .categories) a:not(.btn) {
+  background: linear-gradient(var(--green), var(--green)) no-repeat left bottom / 0 1px;
+  transition: color var(--fade), background-size var(--lift);
+}
+:is(.crumbs, .footgrid, footer small, .bill, .heading, .notice) a:not(.btn) {
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
+}
+:where(label, form, .filters, .panel, dialog) :is(input, textarea, select):not(
+  [type="range"], [type="checkbox"], [type="radio"], .search input
+):focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px #4c8a681c;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(a, button, summary, .check):hover {
+    color: #367354;
+  }
+  :is(.top nav, .categories) a:not(.btn):hover {
+    background-size: 100% 1px;
+  }
+  :is(.crumbs, .footgrid, footer small, .bill, .heading, .notice) a:not(.btn):hover {
+    text-decoration-color: currentColor;
+  }
+  .link:hover {
+    color: #163f32;
+    text-decoration-color: transparent;
+  }
+  footer :is(a, .link):hover {
+    color: #c4f1d6;
+  }
+  .btn:hover {
+    background-color: #e95f25;
+    color: white;
+    box-shadow: 0 6px 16px -4px #e95f2559;
+    transform: translateY(-2px);
+  }
+  .outline:hover, .page:not(.active):hover, .menuItem:hover {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: white;
+    box-shadow: 0 6px 16px -5px #143f383d;
+  }
+  .accountNav :is(a:not(.active), button):hover, a.notice:hover,
+  .authTabs [aria-selected="false"]:hover,
+  .step button:not(.dim):hover, .close:hover {
+    background-color: #deeee4;
+    color: #12483a;
+  }
+  .product:hover, .cats a:hover, .stories a:hover {
+    transform: translateY(-4px);
+    border-color: #bfd9ca;
+    box-shadow: 0 12px 28px -8px #173f3826;
+  }
+  /* Keep the original bottom edge hoverable while a card lifts. */
+  :is(.product, .cats a, .stories a, .btn) {
+    position: relative;
+  }
+  :is(.product, .cats a, .stories a, .btn):hover::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 4px;
+  }
+  .product > a:hover img, :is(.cats, .stories) a:hover img,
+  .mini a:hover img, .poster:hover img, .logo:hover img {
+    transform: scale(1.035);
+  }
+  .mini:has(a:hover), .choice:hover, .panel:has(> summary:hover) {
+    border-color: #90bda4;
+    box-shadow: 0 4px 14px #214e3c0d;
+  }
+  .choice:hover {
+    background-color: #f8fcf9;
+  }
+  .search:hover:not(:focus-within) {
+    box-shadow: 0 0 0 1px #b5d3c3;
+    background-color: var(--mint);
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [readonly]),
+      textarea, select):hover:not(:focus) {
+    border-color: #90bda4;
+  }
+  .icons :is(a, button):hover svg, .search button:hover svg,
+  .fav:hover svg, .listen:hover svg, .btn:hover svg {
+    transform: scale(1.1);
+  }
+  .poster:hover svg {
+    background-color: #367354;
+    transform: scale(1.05);
+  }
+  .fav:hover {
+    color: #ed672e;
+    background-color: #fff3ec;
+  }
+  .fav:hover svg {
+    fill: #ffddc9;
+  }
+  .fav.liked:hover svg {
+    fill: #ffb990;
+  }
+  .mini button[data-do^="remove"]:hover {
+    color: #b94120;
+  }
+  .vk:hover {
+    background-color: #0669da;
+    box-shadow: 0 4px 12px #087cfb40;
+    transform: scale(1.06);
+  }
+  .listen:hover {
+    background-color: #dbf5e6;
+    box-shadow: 0 0 0 6px #ffffff20;
+  }
+  .wave:hover i {
+    transform: scaleY(1.09);
+  }
+}
+:is(.btn, .page, .menuItem, .step button, .listen, .close, .fav, .vk):active {
+  transform: scale(.975);
+  transition-duration: 100ms;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  :is(a, button, .product, .wave i, a img, button img, a svg, button svg) {
+    transform: none !important;
   }
 }
