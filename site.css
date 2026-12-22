@@ -535,13 +535,13 @@ header.wrap {
 .cats a {
   height: 214px;
 }
-.cats img,
+.cats :is(img, .packshot),
 .stories img {
   transform-origin: center top;
   height: 160px;
   width: 100%;
 }
-.cats img {
+.cats :is(img, .packshot) {
   object-fit: contain;
   background: white;
   mix-blend-mode: multiply;
@@ -561,7 +561,7 @@ header.wrap {
 .product > a {
   width: 100%;
 }
-.product img {
+.product :is(img, .packshot) {
   height: 190px;
   width: 100%;
   object-fit: contain;
@@ -788,6 +788,7 @@ header.wrap {
   gap: 12px;
 }
 .org.mint h3 {
+  overflow-wrap: anywhere;
   font-size: 20px;
 }
 .review {
@@ -812,62 +813,51 @@ header.wrap {
     linear-gradient(130deg, #d6f0dc, #8ebda7);
   padding: 40px 0;
 }
-.paperBg article {
-  transform: rotate(-5deg);
-  box-shadow:
-    3px 4px white,
-    5px 5px #b1bdbb,
-    8px 8px white,
-    10px 23px 34px #16433355;
-}
-article#cover {
-  width: 290px;
-  background: #fffef9;
-  color: #21392f;
-  padding: 17px;
-}
-.micro,
-.footnote {
-  font: 700 8px Manrope;
-  letter-spacing: 1px;
-  display: flex;
-  justify-content: space-between;
-}
-.mast {
-  font:
-    700 29px/1.4 Georgia,
-    serif;
-  text-align: center;
-  color: #126346;
-  border-block: 2px solid;
-  margin: 5px 0;
-  letter-spacing: -1px;
-}
-#cover img {
-  width: 100%;
-  margin-top: 11px;
-  min-height: 0;
-  border-radius: 0;
+.news .paperBg img {
+  width: min(74%, 285px);
   height: auto;
+  min-height: 0;
+  max-height: none;
+  border-radius: 2px;
+  transform: rotate(-3deg);
+  box-shadow: 3px 4px white, 5px 5px #b1bdbb, 8px 8px white, 10px 23px 34px #16433355;
+  transition: transform var(--zoom);
 }
-#cover h3 {
-  font:
-    700 21px/1.3 Georgia,
-    serif;
-  letter-spacing: -0.4px;
-  margin: 6px 0;
+@media (hover: hover) and (pointer: fine) {
+  .news .paperBg:hover img {
+    transform: rotate(0) scale(1.035);
+  }
 }
-.columns {
-  columns: 2;
-  font:
-    11px/1.32 Georgia,
-    serif;
+.bonusBox {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+  gap: 12px;
 }
-.footnote {
-  border-top: 1px solid;
-  margin-top: 10px;
-  padding-top: 7px;
-  color: var(--green);
+.bonusBox .link {
+  font-size: 14px;
+}
+#discount, #comparisonTotal h3 {
+  color: #205542;
+}
+.calc .pack { width: 100%; }
+.bill > h3:first-child { border: none; padding: 0; }
+.calc .line, .basket .line {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.calc .split { align-items: end; }
+.grid.cats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cats a { align-items: center; text-align: center; }
+@media (max-width: 760px) {
+  .grid.cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cats b { overflow-wrap: anywhere; }
+}
+@media (max-width: 400px) {
+  .cats a { padding-inline: 5px; }
+  .cats b { font-size: 13px; }
 }
 #song {
   background:
@@ -1009,15 +999,11 @@ footer .link {
   display: grid;
   place-items: center;
 }
-.picture img {
+.picture :is(img, .packshot) {
   width: 90%;
   height: 420px;
   object-fit: contain;
   mix-blend-mode: multiply;
-}
-.picture img[src$="compact.jpg"] {
-  max-width: 300px;
-  max-height: 300px;
 }
 .item {
   gap: 40px;
@@ -1048,7 +1034,7 @@ footer .link {
   flex-wrap: wrap;
   width: 100%;
 }
-.mini img {
+.mini :is(img, .packshot) {
   object-fit: contain;
   width: 86px;
   height: 80px;
@@ -1184,10 +1170,6 @@ dialog .row a {
 dialog .menuItem {
   display: flex;
   align-items: center;
-}
-dialog #cover {
-  margin: auto;
-  zoom: 1.35;
 }
 .toast {
   position: fixed;
@@ -1556,7 +1538,7 @@ dialog #cover {
     min-height: 210px;
     padding-inline: 12px;
   }
-  .cats img {
+  .cats :is(img, .packshot) {
     object-fit: contain;
     height: 140px;
   }
@@ -1570,7 +1552,7 @@ dialog #cover {
     padding: 12px;
     gap: 12px;
   }
-  .product img {
+  .product :is(img, .packshot) {
     height: 144px;
   }
   .product strong {
@@ -1656,9 +1638,6 @@ dialog #cover {
   .video img {
     height: auto;
   }
-  .paperBg article {
-    zoom: 0.8;
-  }
   .paperBg {
     padding: 32px 0;
   }
@@ -1703,7 +1682,7 @@ dialog #cover {
     gap: 24px;
     padding-top: 12px;
   }
-  .picture img {
+  .picture :is(img, .packshot) {
     height: 245px;
   }
   .picture,
@@ -1714,7 +1693,7 @@ dialog #cover {
     gap: 12px;
     padding: 10px;
   }
-  .mini img {
+  .mini :is(img, .packshot) {
     width: 68px;
     height: 64px;
   }
@@ -1756,9 +1735,6 @@ dialog #cover {
   }
   dialog h2 {
     font-size: 22px;
-  }
-  dialog #cover {
-    zoom: 1;
   }
   .menuItem {
     padding: 11px;
@@ -1820,17 +1796,11 @@ dialog #cover {
   .social {
     width: 38px;
   }
-  .paperBg article {
-    zoom: 0.75;
-  }
   .step button {
     width: 29px;
   }
   .steps {
     font-size: 10px;
-  }
-  dialog #cover {
-    zoom: 0.87;
   }
 }
 
@@ -1895,6 +1865,18 @@ dialog #cover {
   .top > span {
     font-size: 13px;
   }
+}
+
+.packshot {
+  display: block;
+  max-width: 100%;
+  transition: transform var(--zoom);
+}
+.org.mint h3 { text-wrap: balance; }
+.calc .pack { border: none; }
+@media (max-width: 400px) {
+  .org.mint h3 { font-size: 15px; }
+  .news h2 { font-size: 23px; }
 }
 
 /* Transitions live on the resting state so pointer exit is as soft as entry. */
@@ -1986,8 +1968,8 @@ dialog #cover {
     inset: 100% 0 auto;
     height: 4px;
   }
-  .product > a:hover img, :is(.cats, .stories) a:hover img,
-  .mini a:hover img, .poster:hover img, .logo:hover img {
+  .product > a:hover :is(img, .packshot), :is(.cats, .stories) a:hover :is(img, .packshot),
+  .mini a:hover :is(img, .packshot), .poster:hover img, .logo:hover img {
     transform: scale(1.035);
   }
   .mini:has(a:hover), .choice:hover, .panel:has(> summary:hover) {

@@ -8,8 +8,14 @@ const esc = (s) =>
   String(s ?? "").replace(/[<>"'&]/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const I = (k, w = 24) =>
   `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphs[k]}</svg>`;
-const img = (file, alt = "", cls = "") =>
-  `<img src="assets/${file}" alt="${esc(alt)}" class="${cls}">`;
+// Frame the original Biointegra pack shot without redrawing the label.
+const img = (file, alt = "", cls = "") => {
+  if (file === "biointegra.webp")
+    return `<svg class="packshot" role="img" aria-label="${esc(alt)}" viewBox="32 143 370 370">
+      <image href="assets/biointegra.webp" width="399" height="600" clip-path="url(#packFrame)"/>
+    </svg>`;
+  return `<img src="assets/${file}" alt="${esc(alt)}" class="${cls}">`;
+};
 const L = (href, title, cls = "") =>
   `<a href="#${href}" class="${cls}">${title}</a>`;
 const B = (cmd, title, cls = "btn", label = "") =>
@@ -27,25 +33,19 @@ const tag = (t) => `<div class="tag">${t}</div>`,
 const demo =
   "<small>Демонстрационный режим. Данные не отправляются, деньги не списываются.</small>";
 const h = copy[1].map((s) => s.replace(/^!/, ""));
-const cats = h.slice(10, 18),
+const cats = h.slice(10, 16),
   phone = "8 (800) 100-5-112";
 const goods = [
   ["Тест-полоски ДИАКОНТ, 50 шт.", 590, "strips.jpg", 0, "ДИАКОНТ", "Хит"],
-  ["Глюкометр ДИАКОНТ", 1500, "meter.jpg", 1, "ДИАКОНТ", "Хит"],
-  ["Бепантен, мазь 30 г", 549, "balm.webp", 5, "Бепантен", "−20%"],
-  ["Протеиновый коктейль, 400 г", 1290, "drink.webp", 7, "ДиДи", "Хит"],
-  ["Глюкометр ДИАКОНТ Компакт", 1350, "compact.jpg", 1, "ДИАКОНТ"],
-  ["Глюкометр ДИАКОНТ Войс", 2250, "voice.jpg", 1, "ДИАКОНТ", "Под заказ"],
-  ["Инсулиновая помпа", 85000, "pump.webp", 2, "Помпы", "Под заказ"],
-  ["Тонометр автоматический", 3290, "pressure.webp", 3, "Тонометры"],
-  ["Ланцеты для прокалывателя, 100 шт.", 350, "lancet.webp", 4, "ДИАКОНТ"],
-  ["Крем для ухода за кожей стоп", 650, "cream.webp", 5, "Уход"],
-  ["Набор для хранения расходников", 790, "kit.webp", 6, "Аксессуары"],
-  ["Набор продуктов без сахара", 980, "diet.webp", 7, "ДиДи"],
-  ["Тест-полоски ДИАКОНТ, 2 × 50 шт.", 1180, "strips.jpg", 0, "ДИАКОНТ"],
-  ["Тест-полоски ДИАКОНТ, 3 × 50 шт.", 1770, "strips.jpg", 0, "ДИАКОНТ"],
-  ["Иглы для шприц-ручек, 100 шт.", 940, "needle.webp", 4, "Иглы"],
-  ["Тест-полоски ДИАКОНТ, 5 × 50 шт.", 2950, "strips.jpg", 0, "ДИАКОНТ"],
+  ["Глюкометр ДИАКОНТ Классика", 1500, "meter.jpg", 1, "ДИАКОНТ", "Хит"],
+  ["Мазь БИОИНТЕГРА, 60 г", 870, "biointegra.webp", 4, "БИОИНТЕГРА"],
+  ["Сахарозаменитель Свитли Премиум", 490, "sweet.jpg", 5, "Свитли Премиум"],
+  ["Глюкометр ДИАКОНТ Коннект", 1990, "connect.jpg", 1, "ДИАКОНТ"],
+  ["Глюкометр ДИАКОНТ Войс", 2250, "voice.jpg", 1, "ДИАКОНТ"],
+  ["Глюкометр СПУТНИК", 1450, "sputnik.png", 1, "СПУТНИК"],
+  ["Тест-полоски СПУТНИК, 50 шт.", 550, "sputnik-strips.jpg", 0, "СПУТНИК"],
+  ["Ланцеты для автопрокалывателя, 100 шт.", 350, "lancet.webp", 2, ""],
+  ["Иглы для инсулиновых шприц-ручек, 100 шт.", 940, "needle.webp", 3, ""],
 ].map(([title, price, image, cat, brand, badge], id) => ({
   title,
   price,
@@ -55,8 +55,10 @@ const goods = [
   badge,
   id,
   out: badge === "Под заказ",
-  pack: { 0: 1, 12: 2, 13: 3, 15: 5 }[id] || 0,
+  pack: id === 0 ? 1 : 0,
 }));
+const meters = [1, 5, 4, 6];
+const shipping = 500;
 const defaults = {
   cart: { 0: 2 },
   liked: [0, 1, 2, 3],
@@ -66,18 +68,18 @@ const defaults = {
   orders: [],
   notice: true,
   plan: 3,
-  points: 0,
+  points: 900,
 };
 let state = structuredClone(defaults);
 try {
   Object.assign(
     state,
-    JSON.parse(localStorage.getItem("diabetrus:v1") || "{}"),
+    JSON.parse(localStorage.getItem("diabetrus:v2") || "{}"),
   );
 } catch {}
 function save() {
   try {
-    localStorage.setItem("diabetrus:v1", JSON.stringify(state));
+    localStorage.setItem("diabetrus:v2", JSON.stringify(state));
   } catch {}
 }
 let profile = {
@@ -88,6 +90,9 @@ let profile = {
   },
   pick = 1,
   comparison = 5,
+  otherPrice = "",
+  otherShipping = "0",
+  requestedPoints = 0,
   quiz = [],
   filters = {},
   page = 1,
@@ -101,7 +106,7 @@ const packs = () =>
 const remaining = () => limit() - state.spent - packs();
 const vk = `<a href="https://vk.com/diabet_174" target="_blank" rel="noopener" class="vk" aria-label="ВКонтакте"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M2 6h3.5c.3 4.7 2.4 6.7 4.2 7.1V6H13v4c1.8-.2 3.8-2 4.5-4H21c-.6 2.7-2.5 4.7-4.1 5.5 1.6.7 4 2.5 5 6H18c-.8-2.2-2.5-4-5-4.3v4.3h-.5C5 17.5 2.2 13.1 2 6Z"/></svg></a>`;
 const info = [
-  ["about", "О магазине"],
+  ["about", "Об организациях"],
   ["delivery", "Доставка и оплата"],
   ["club", "Клуб"],
   ["school", "Школа диабета"],
@@ -110,10 +115,10 @@ const info = [
 const nav = [
   ["cat/0", "Тест-полоски"],
   ["cat/1", "Глюкометры"],
-  ["cat/2", "Помпы"],
-  ["cat/4", "Ланцеты и иглы"],
-  ["cat/5", "Косметика"],
-  ["cat/7", "Питание"],
+  ["cat/2", "Ланцеты"],
+  ["cat/3", "Иглы"],
+  ["cat/4", "Мази"],
+  ["cat/5", "Сахарозаменители"],
   ["brands", "Бренды"],
 ];
 const links = (arr) => arr.map(([k, t]) => L(k, t)).join("");
@@ -121,7 +126,9 @@ const search = () =>
   `<form class="search" data-form="search"><button aria-label="Найти">${I("search", 20)}</button><input name="term" placeholder="Поиск товаров и брендов" aria-label="Поиск товаров и брендов" required maxlength="100"></form>`;
 const logo = () => L("home", img("logo.png", "Жизнь с диабетом"), "logo");
 function header() {
-  return `<header class="wrap"><div class="top"><span>Челябинск · Доставка по России</span><nav>${links(info)}</nav><div class="mobile">${L("contacts", "Контакты")}${B("menu", "Покупателям", "")}</div><div class="social">${vk}</div></div>
+  return `<header class="wrap"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <clipPath id="packFrame"><path d="M78 187 Q78 173 88 173 Q155 170 225 173 Q235 173 235 186 L235 244 Q235 249 226 249 L226 254 Q234 257 234 271 L234 353 Q249 341 277 346 C372 350 381 474 290 483 Q254 490 221 461 Q153 468 88 461 Q77 460 78 444 L78 271 Q78 258 88 254 L88 249 Q78 249 78 244Z"/></clipPath>
+  </defs></svg><div class="top"><span>Челябинск · Доставка по России</span><nav>${links(info)}</nav><div class="mobile">${L("contacts", "Контакты")}${B("menu", "Покупателям", "")}</div><div class="social">${vk}</div></div>
  <div class="mainbar">${logo()}${search()}<a href="tel:88001005112" class="phone">${phone}<small>Звонок бесплатный</small></a>
  <div class="icons"><a href="#favorites" aria-label="Избранное">${I("heart")}</a>${B("account", I("user-round"), "", "Личный кабинет")}<a href="#cart" aria-label="Корзина">${I("shopping-cart", 20)}<b id="cnt">${count()}</b></a></div></div>
  <nav class="categories">${B("menu", "Каталог товаров")}${links(nav)}</nav></header>`;
@@ -138,13 +145,13 @@ function footer() {
         ["wholesale", "Оптовые поставки"],
       ],
     ],
-    ["Каталог", [...nav.slice(0, 5), ["picker", "Подбор тест-полосок"]]],
+    ["Каталог", [...nav.slice(0, 6), ["picker", "Подбор тест-полосок"]]],
     [
       "Ассоциация",
       [
         ["about", "Об организациях"],
         info[3],
-        ["paper", "Газета"],
+        ["paper", "Газета «ЖИЗНЬ С ДИАБЕТОМ»"],
         info[2],
         ["project", "Доступный самоконтроль"],
       ],
@@ -168,7 +175,7 @@ function intro() {
 <div class="benefits">${["calendar-days", "shield-check", "truck", "badge-percent"].map((k, i) => `<div>${I(k, 30)}${h[5 + i]}</div>`).join("")}</div>`;
 }
 const categories = () =>
-  `<div class="grid cats">${[0, 1, 6, 7, 8, 9, 10, 11].map((id, i) => L("cat/" + i, img(goods[id].image, cats[i]) + "<b>" + cats[i] + "</b>")).join("")}</div>`;
+  `<div class="grid cats">${[0, 1, 8, 9, 2, 3].map((id, i) => L("cat/" + i, img(goods[id].image, cats[i]) + "<b>" + cats[i] + "</b>")).join("")}</div>`;
 function fav(id) {
   let liked = state.liked.includes(id);
   return B(
@@ -202,27 +209,63 @@ function reviews(all = false) {
 }
 function orgs(full = false) {
   const t = copy.org;
-  return `<section class="stack"><div class="org mint">${img("logo.png")}<div class="stack"><h2>${t[0]}</h2><h3>${t[1]}</h3>${para(t[2])}${full ? action("contacts", "Контакты", true) : action("about", "Об организации", true)}</div></div><div class="org">${img("rda.webp")}<div><h3>${t[3]}</h3>${para(t[4])}</div></div></section>`;
+  return `<section class="stack"><div class="org mint">${img("logo.png")}<div class="stack"><h2>${t[0]}</h2><h3>${t[1]}</h3>${para(t[2])}<p><b>Адрес организации</b><br>${copy.address}</p>${full ? action("contacts", "Контакты", true) : action("about", "Об организации", true)}</div></div><div class="org">${img("rda.webp")}<div><h3>${t[3]}</h3>${para(t[4])}</div></div></section>`;
 }
 
 function step(cmd, v, min = 1, max = 99) {
   return `<span class="step">${B(cmd + ":-1", "−", v <= min ? "dim" : "", "Уменьшить")}<b>${v}</b>${B(cmd + ":1", "+", v >= max ? "dim" : "", "Увеличить")}</span>`;
 }
+function compareResult() {
+  const ours = goods[0].price * comparison + shipping;
+  const price = Math.round(Number(otherPrice) * 100);
+  const delivery = Math.round(Number(otherShipping) * 100);
+  if (!otherPrice || price < 1 || price > 99999999 || delivery < 0 || delivery > 99999999)
+    return "Введите цену за упаковку для сравнения";
+  const theirs = price * comparison + delivery;
+  const delta = theirs - ours * 100;
+  return `<div class="line">У другого продавца<b>${money(theirs / 100)}</b></div>
+    <h3>${delta === 0 ? "Стоимость одинакова" : (delta > 0 ? "У нас дешевле на " : "У другого продавца дешевле на ") + money(Math.abs(delta) / 100)}</h3>`;
+}
 function project() {
-  const d = 119 * comparison - 500;
+  const price = goods[0].price;
   return `<section class="stack" id="project"><div class="feature project"><div class="stack">${tag("Народный проект")}<h2>Доступный самоконтроль</h2><p>Объединяем людей с диабетом, чтобы сделать регулярные покупки тест-полосок доступнее. Сравните стоимость заказа с учётом доставки.</p>${action("club", "Как участвовать в клубе")}</div>${img("project.webp")}</div>
-${head("Сколько стоят тест-полоски?")}
-<div class="split calc"><div class="pack">${img("strips.jpg")}<div class="stack">${tag("ДИАКОНТ · 50 шт.")}<h2>590 ₽</h2>11,80 ₽ за полоску${action("item/0", "К товару", true)}</div></div>
-<div class="bill panel mint stack"><div class="row between"><b>Упаковок в заказе</b>${step("compare", comparison)}</div>
-<div class="line"><a href="https://diabetrus.ru/product/test-poloski-diakont-50sht/" target="_blank" rel="noopener">У нас · 590 ₽/уп. + 500 ₽ за доставку</a><b>${money(comparison * 590 + 500)}</b></div>
-<div class="line"><a href="https://apteka.ru/chelyabinsk/product/test-poloski-diacont-diakont-50-sht-5e327846f5a9ae000141008f/" target="_blank" rel="noopener">Apteka.ru · 709 ₽/уп. с самовывозом</a><b>${money(comparison * 709)}</b></div>
-<h3 role="status">${d > 0 ? "У нас дешевле на " : "Самовывоз в аптеке дешевле на "}${money(Math.abs(d))}</h3></div></div>
-<small>Челябинск, 21 декабря 2026 г. Пример для одинаковых упаковок по 50 штук. Разница до доставки — 119 ₽ за упаковку. Расчёт без взноса, клубных цен и баллов. Перед заказом проверьте цены по ссылкам.</small></section>`;
+${head("Сравните стоимость тест-полосок")}
+<div class="split calc">
+  <div class="stack panel">
+    <div class="pack">${img("strips.jpg", "Тест-полоски ДИАКОНТ")}<div class="stack">${tag("ДИАКОНТ · 50 шт.")}<h2>${money(price)}</h2>${(price/50).toLocaleString("ru-RU", {minimumFractionDigits:2})} ₽ за полоску${action("item/0", "К товару", true)}</div></div>
+    <div class="row between"><b>Упаковок в заказе</b>${step("compare", comparison)}</div>
+    <div class="line">Доставка СДЭК<b>${money(shipping)}</b></div>
+    <h3 class="line">У нас с доставкой<b>${money(comparison * price + shipping)}</b></h3>
+  </div>
+  <div class="bill panel mint stack">
+    <h3>У другого продавца</h3>
+    <p>Укажите цену такой же упаковки из 50 полосок. При бесплатном самовывозе оставьте доставку равной нулю.</p>
+    <div class="split">
+      <label>Цена за упаковку, ₽<input type="number" inputmode="decimal" id="otherPrice" min="0.01" max="999999.99" step="0.01" placeholder="Введите цену" value="${esc(otherPrice)}"></label>
+      <label>Доставка за заказ, ₽<input type="number" inputmode="decimal" id="otherShipping" min="0" max="999999.99" step="0.01" value="${esc(otherShipping)}"></label>
+    </div>
+    <div class="stack" id="comparisonTotal" role="status">${compareResult()}</div>
+  </div>
+</div>
+<small>Пример расчёта по розничной цене из демокаталога. Сравниваем одинаковое количество упаковок с учётом доставки. Клубные цены, баллы и взносы в расчёт не входят.</small></section>`;
 }
 const movie = () =>
   `<section class="feature video"><div class="stack">${tag("Видеообзор · 01:06")}<h2>Как работает глюкометр ДИАКОНТ</h2><p>Как устроена тест-полоска, куда её вставлять и где на экране появится результат измерения.</p>${B("video", I("play", 18) + " Смотреть обзор")}<small>Архивный ролик. Сравнение цен относится к периоду его создания.</small></div>${B("video", img("meter.jpg") + I("play", 28), "poster", "Смотреть обзор глюкометра ДИАКОНТ")}</section>`;
+const issueUrl = "assets/issue-2026.pdf";
 const paper = () =>
-  `<section class="feature news"><div class="paperBg">${cover}</div><div class="stack">${tag("Один раз в год")}<h2>Газета<br>«Жизнь с диабетом»</h2><p>Новости общества, истории участников и материалы о повседневной жизни с диабетом.</p>${B("cover", "Рассмотреть обложку")}<small>Эскиз первой полосы. Оригинал выпуска пока не опубликован.</small></div></section>`;
+  `<section class="feature news">
+    <a class="paperBg" href="${issueUrl}" target="_blank" rel="noopener" aria-label="Открыть газету «ЖИЗНЬ С ДИАБЕТОМ» за 2026 год в новой вкладке">
+      ${img("issue-2026.webp", "Первая полоса газеты «ЖИЗНЬ С ДИАБЕТОМ»")}
+    </a>
+    <div class="stack">${tag("Федеральная газета · Раз в год")}
+      <h2>«ЖИЗНЬ С ДИАБЕТОМ»</h2>
+      <h3>Выпуск 2026 года</h3>
+      <p>Как проверить точность глюкометра, что изменилось за три года федерального проекта «Борьба с сахарным диабетом» и о чём рассказывают долгожители.</p>
+      <div class="row"><a class="btn" href="${issueUrl}" target="_blank" rel="noopener">Читать выпуск</a>
+      <a class="link" href="${issueUrl}" download="ЖИЗНЬ С ДИАБЕТОМ 2026.pdf">Скачать PDF</a></div>
+      <small>8 страниц · 7,1 МБ · Откроется в новой вкладке</small>
+    </div>
+  </section>`;
 const song = () =>
   `<section id="song">${B("listen", I("play"), "listen", "Слушать гимн")}<div>${tag("Гимн организации")}<h3>Жизнь с диабетом</h3></div><div class="wave">${Array.from({ length: 80 }, (_, i) => `<i style="height:${9 + Math.abs(Math.sin(i * 0.155) * Math.sin(i * 1.93)) * 49}px"></i>`).join("")}<input type="range" min="0" max="240" value="0" aria-label="Позиция воспроизведения"></div><span id="time">00:00 / 04:00</span><audio preload="none" src="assets/anthem.mp3"></audio></section>`;
 function home() {
@@ -281,7 +324,7 @@ function catalogue(c, term = "", brand = "") {
       ) +
       categories()
     );
-  const brands = [...new Set(ids.map((i) => goods[i].brand))],
+  const brands = [...new Set(ids.map((i) => goods[i].brand).filter(Boolean))],
     f = filters;
   let list = ids.filter((i) => {
     let p = goods[i];
@@ -302,35 +345,27 @@ function catalogue(c, term = "", brand = "") {
     ? "Поиск по запросу «" + term + "»"
     : brand || cats[c] || "Каталог товаров";
   const filter = `<form data-form="filters" class="stack"><h3>${I("sliders-horizontal", 20)} Фильтры</h3><b>Цена, ₽</b><div class="split"><input type="number" min="0" name="min" value="${esc(f.min)}" placeholder="От" aria-label="От"><input type="number" min="0" name="max" value="${esc(f.max)}" placeholder="До" aria-label="До"></div>
- <label>Бренд${select("brand", ["Все бренды", ...brands], f.brand)}</label>
+ ${brands.length ? `<label>Бренд${select("brand", ["Все бренды", ...brands], f.brand)}</label>` : ""}
  <label class="check"><input name="available" type="checkbox" ${f.available ? "checked" : ""}>Только в наличии</label>
  ${c == null ? "<label>Тип товара" + select("category", ["Все товары", ...cats], f.category) + "</label>" : ""}
  <div class="row"><button class="btn">Применить</button>${B("clear", "Сбросить", "link")}</div></form>`;
   return (
     crumbs(title) +
     (c === 0 || c === 1
-      ? `<aside class="notice row between"><div><h3>Подберите совместимые расходники</h3>Выберите модель глюкометра ДИАКОНТ</div>${action("picker", "Выбрать глюкометр", true)}</aside>`
+      ? `<aside class="notice row between"><div><h3>Подберите совместимые расходники</h3>Выберите модель глюкометра</div>${action("picker", "Выбрать глюкометр", true)}</aside>`
       : "") +
     `<div class="collection"><details class="panel filters" ${innerWidth > 850 ? "open" : ""}><summary>Фильтры</summary>${filter}</details><div class="stack"><div class="row between"><b>Найдено товаров — ${list.length}</b>${select("sort", ["Сначала популярные", "Сначала дешевле", "Сначала дороже"], f.sort)}</div>
  ${list.length ? cards(list.slice((page - 1) * 6, page * 6)) : "<p>По выбранным условиям товаров нет. Попробуйте сбросить фильтры.</p>"}
  <div class="row center">${Array.from({ length: Math.ceil(list.length / 6) }, (_, i) => B("page:" + (i + 1), i + 1, "page " + (page === i + 1 ? "active" : ""))).join("")}</div></div></div>`
   );
 }
-const desc = (p) =>
-  p.pack
-    ? "В комплекте " +
-      p.pack * 50 +
-      " тест-полосок ДИАКОНТ. Сверьте модель вашего прибора с инструкцией на упаковке."
-    : p.cat === 1
-      ? [
-          "Глюкометр для самоконтроля уровня глюкозы.",
-          "Компактная модель для поездок.",
-          "Модель с голосовой функцией.",
-        ][[1, 4, 5].indexOf(p.id)]
-      : p.title +
-        ". Категория «" +
-        cats[p.cat] +
-        "». Перед применением ознакомьтесь с инструкцией производителя.";
+const desc = (p) => {
+  if (p.cat === 0)
+    return `В упаковке 50 тест-полосок ${p.brand}. Сверьте модель прибора со списком на упаковке перед покупкой.`;
+  if (p.cat === 1)
+    return `${p.title}. Для подбора тест-полосок выберите модель в разделе «Подбор тест-полосок» и сверьтесь с инструкцией к прибору.`;
+  return p.title + ". Перед применением ознакомьтесь с инструкцией производителя.";
+};
 function item(id) {
   const p = goods[id] || goods[0];
   return (
@@ -340,23 +375,23 @@ function item(id) {
  ${p.pack ? panel("<h3>Клубная цена — " + money(p.pack * 390) + "</h3><p>Пример расчёта. Лимит — 6 упаковок на 3 месяца.</p>" + L("club", "Условия клуба →"), "mint") : ""}
  <div class="row purchase">${p.out ? "" : step("quantity", pick)}${buy(p)}${fav(p.id)}</div>
  <h3>Доставка и оплата</h3><p>Доставка по России — 500 ₽. Выберите пункт выдачи СДЭК при оформлении. Оплата онлайн.</p>${L("returns", "Возврат и обмен →")}</div></div>
- <div class="stack">${details("Описание", desc(p), true)}${details("Характеристики", cats[p.cat] + " · " + p.brand + (p.pack ? " · " + p.pack * 50 + " шт." : ""))}${details("Документы", "Регистрационное удостоверение, сертификаты и инструкция пока не загружены.")}</div>
- ${p.cat === 1 ? movie() : ""}<section>${head("С этим товаром покупают") + cards([0, 1, 8, 10, 9].filter((i) => i !== id).slice(0, 4))}</section>`
+ <div class="stack">${details("Описание", desc(p), true)}${details("Характеристики", cats[p.cat] + (p.brand ? " · " + p.brand : "") + (p.pack ? " · " + p.pack * 50 + " шт." : ""))}${details("Документы", "Регистрационное удостоверение, сертификаты и инструкция пока не загружены.")}</div>
+ ${p.cat === 1 && p.brand === "ДИАКОНТ" ? movie() : ""}<section>${head("С этим товаром покупают") + cards((p.brand === "СПУТНИК" ? [7, 6, 8, 2, 3] : [0, 1, 8, 2, 3]).filter((i) => i !== p.id).slice(0, 4))}</section>`
   );
 }
 const details = (t, body, open = false) =>
   `<details class="panel" ${open ? "open" : ""}><summary>${t}</summary><p>${body}</p></details>`;
 function picker(model) {
-  if (!["0", "1", "2"].includes(model)) model = undefined;
+  if (!["0", "1", "2", "3"].includes(model)) model = undefined;
   return (
     crumbs("Подбор тест-полосок") +
-    `<div class="center stack"><h2>Подберём расходники для вашего прибора</h2><p>Выберите модель глюкометра ДИАКОНТ</p></div><div class="split picker">${panel(
+    `<div class="center stack"><h2>Подберём расходники для вашего прибора</h2><p>Выберите модель глюкометра</p></div><div class="split picker">${panel(
       form(
         "picker",
-        '<h3>Ваш глюкометр</h3><label>Бренд<input value="ДИАКОНТ" readonly></label><label>Модель глюкометра' +
+        '<h3>Ваш глюкометр</h3><label>Модель глюкометра' +
           select(
             "model",
-            [1, 4, 5].map((i) => goods[i].title),
+            meters.map((i) => goods[i].title),
             model,
           ) +
           "</label>",
@@ -364,14 +399,48 @@ function picker(model) {
       ),
       "mint",
     )}${img("wholesale.png")}</div>
- ${model == null ? "" : "<section>" + head("Расходники для " + goods[[1, 4, 5][model] || 1].title.replace("Глюкометр ", "")) + "<p>Перед покупкой уточните совместимость полосок и тип прокалывателя по инструкции к вашему комплекту.</p>" + cards([0, 12, 13, 8]) + "</section>"}`
+ ${model == null ? "" : "<section>" + head("Расходники для " + goods[meters[model]].title.replace("Глюкометр ", "")) + "<p>Перед покупкой уточните совместимость полосок и тип прокалывателя по инструкции к вашему комплекту.</p>" + cards([meters[model] === 6 ? 7 : 0, 8]) + "</section>"}`
   );
 }
 
 const keys = () => Object.keys(state.cart);
 const subtotal = () =>
   keys().reduce((s, id) => s + unit(goods[id]) * state.cart[id], 0);
-const total = () => subtotal() + 500;
+// Only retail items are eligible. Cap each unit before multiplying by quantity.
+function pointsLimit() {
+  if (!state.logged || club()) return 0;
+  const cap = keys().reduce((sum, id) =>
+    sum + Math.floor(unit(goods[id]) / 2) * state.cart[id], 0);
+  return Math.min(cap, state.points);
+}
+const redeemed = () => Math.min(requestedPoints, pointsLimit());
+const total = () => subtotal() + shipping - redeemed();
+function pointsPanel() {
+  if (club()) return "<small>Во время действия клубных цен баллы недоступны.</small>";
+  if (!state.logged) return `<div class="stack bonusBox"><b>Оплатите баллами до 50% стоимости товаров</b>
+    <small>Доставка оплачивается отдельно. Для списания войдите в кабинет вне клуба.</small>
+    ${B("retail", "Проверить списание в демо", "link")}</div>`;
+  const cap = pointsLimit();
+  requestedPoints = redeemed();
+  return `<div class="stack bonusBox">
+    <div class="line"><b>Баллы</b><span>На счёте · ${state.points}</span></div>
+    <small>До 50% цены каждого товара. Доставка оплачивается отдельно. 1 балл = 1 ₽.</small>
+    ${cap ? `<label>Списать баллов<input id="pointsInput" inputmode="numeric" type="number" min="0" step="1" max="${cap}" placeholder="0" value="${requestedPoints || ""}" aria-describedby="pointsHint"></label>
+    <div class="row between">${B("usepoints", "Списать максимум", "link")}${B("clearpoints", "Сбросить", "link")}</div>
+    <small id="pointsHint" role="status">Доступно к списанию до ${cap} баллов</small>` : ""}
+    <div class="line">Оплата баллами<b id="discount">${money(0 - redeemed())}</b></div>
+  </div>`;
+}
+function updatePoints(value) {
+  const cap = pointsLimit();
+  const amount = Math.floor(Number(value) || 0);
+  requestedPoints = Math.max(0, Math.min(cap, amount));
+  const input = $("#pointsInput");
+  if (value !== "") input.value = requestedPoints;
+  $("#pointsHint").textContent = amount > cap ? "Применён максимум — " + cap + " баллов" : "Доступно к списанию до " + cap + " баллов";
+  $("#discount").textContent = money(0 - redeemed());
+  $("#orderTotal").textContent = money(total());
+}
 function mini(id, q, editable = false, amount = unit(goods[id])) {
   const p = goods[id];
   return `<div class="mini">${L("item/" + id, img(p.image, p.title))}<div class="stack"><b>${L("item/" + id, p.title)}</b><small>${money(amount)} × ${q} = ${money(amount * q)}</small></div>${editable ? `<div class="row">${step("qty:" + id, q)}${B("remove:" + id, I("trash-2", 20), "", "Удалить товар")}</div>` : ""}</div>`;
@@ -385,7 +454,7 @@ function cart(checkout = false) {
             .map((id) => mini(id, state.cart[id]))
             .join("")
         : ""
-    }<div class="line">Товары<b>${money(subtotal())}</b></div><div class="line">Доставка СДЭК<b>500 ₽</b></div>${club() ? '<div class="line">Скидка клуба<b>' + money(packs() * 200) + "</b></div>" : ""}<h3 class="line">Итого <b>${money(total())}</b></h3>${checkout ? '<button class="btn" form="checkout">Перейти к оплате</button>' : action("checkout", "Оформить заказ")}<small>Только онлайн-оплата</small>`,
+    }<div class="line">Товары<b>${money(subtotal())}</b></div><div class="line">Доставка СДЭК<b>${money(shipping)}</b></div>${club() && packs() ? '<div class="line">Уже учтена скидка клуба<b>' + money(packs() * (goods[0].price - unit(goods[0]))) + "</b></div>" : ""}${pointsPanel()}<h3 class="line">Итого <b id="orderTotal" aria-live="polite">${money(total())}</b></h3>${checkout ? '<button class="btn" form="checkout">Перейти к оплате</button>' : action("checkout", "Оформить заказ")}<small>Только онлайн-оплата</small>`,
     "mint",
   );
   if (empty)
@@ -417,7 +486,7 @@ ${check('Я ознакомился с <a class="link" href="#returns">услов
     );
   return (
     crumbs("Корзина") +
-    `<div class="basket"><div class="stack">${club() ? panel(remaining() < 0 ? "Сократите заказ на " + -remaining() + " уп. для соблюдения лимита." : "<h3>Клубные цены применены</h3>Остаток после покупки — " + remaining() + " уп. до " + until(), "mint") : L("club", "Узнать о клубных ценах →", "notice")}${keys()
+    `<div class="basket"><div class="stack">${club() ? panel(remaining() < 0 ? "Сократите заказ на " + -remaining() + " уп. для соблюдения лимита." : "<h3>Клубные цены применены</h3>Остаток ДИАКОНТ после покупки — " + remaining() + " уп. до " + until(), "mint") : L("club", "Узнать о клубных ценах →", "notice")}${keys()
       .map((id) => mini(id, state.cart[id], true))
       .join(
         "",
@@ -471,11 +540,11 @@ function orderCard(o) {
 function membership() {
   const c = copy[12];
   return split(
-    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3><p>${c[9]}</p><small>Перед оплатой организация проверит заявку. Если понадобятся уточнения, мы свяжемся с вами.</small></div>`,
+    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3><p>${c[9]}</p><small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
     panel(
       form(
         "membership",
-        `<h3>Выберите срок участия</h3><label class="choice"><input type="radio" name="months" value="3" checked>3 месяца <b>1 000 ₽</b></label><label class="choice"><input type="radio" name="months" value="12">12 месяцев <b>3 000 ₽</b></label>${check("Вношу средства от своего имени и со своего счёта")}<small>Демоусловия для тест-полосок — 390 ₽ за 50 шт. Лимит на 3 месяца — 6 упаковок, на год — 24.</small>`,
+        `<h3>Выберите срок участия</h3><label class="choice"><input type="radio" name="months" value="3" checked>3 месяца <b>1 000 ₽</b></label><label class="choice"><input type="radio" name="months" value="12">12 месяцев <b>3 000 ₽</b></label>${check("Вношу средства от своего имени и со своего счёта")}<small>Демоусловия для тест-полосок ДИАКОНТ — 390 ₽ за 50 шт. Лимит на 3 месяца — 6 упаковок, на год — 24.</small>`,
         "Отправить на проверку",
       ),
       "mint",
@@ -501,7 +570,7 @@ function account(route) {
         "<h3>Приглашайте близких.<br>Получайте 5% бонусами.</h3>" +
           para(copy[14][9]) +
           para(
-            "Используйте бонусы для покупок по розничным ценам. За повторные заказы приглашённого бонусы ему начисляются по правилам программы.",
+            "Баллами можно оплатить до 50% стоимости каждого товара по розничной цене. Доставка оплачивается отдельно. За повторные заказы приглашённого бонусы ему начисляются по правилам программы.",
           ),
         "mint",
       ),
@@ -541,7 +610,7 @@ function account(route) {
       ),
       panel(
         "<h3>Программа баллов</h3>" +
-          h[49] +
+          "<b>Баланс · " + state.points + " " + new Intl.PluralRules("ru").select(state.points).replace("one", "балл").replace("few", "балла").replace("many", "баллов") + "</b>" + para(h[49]) +
           action("orders", "Мои заказы", true),
       ),
     );
@@ -560,7 +629,7 @@ function contact(wholesale) {
   return (
     crumbs(c[1]) +
     split(
-      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : vk}</div>`,
+      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : `<h3>Адрес организации</h3><p>${copy.address}</p>${vk}`}</div>`,
       panel(
         form(
           "request",
@@ -653,11 +722,11 @@ function view(route, arg) {
       return (
         crumbs("Бренды") +
         '<div class="grid">' +
-        ["ДИАКОНТ", "Бепантен", "ДиДи"]
+        [...new Set(goods.map(p => p.brand).filter(Boolean))]
           .map((b) => action("brand/" + b, b, true))
           .join("") +
         "</div>" +
-        cards([0, 1, 4, 5])
+        cards([0, 1, 6, 7])
       );
     case "brand":
       return catalogue(null, "", arg);
@@ -684,18 +753,10 @@ function view(route, arg) {
         para(
           "Сравните особенности приборов и стоимость расходников перед покупкой.",
         ) +
-        cards([
-          ...new Set([
-            quiz.includes("voice")
-              ? 5
-              : quiz.includes("compact") || quiz.includes("cheap")
-                ? 4
-                : 1,
-            1,
-            4,
-            5,
-          ]),
-        ]) +
+        cards([...new Set([
+          quiz.includes("voice") ? 5 : quiz.includes("connect") ? 4 : quiz.includes("cheap") ? 6 : 1,
+          ...meters,
+        ])]) +
         B("quiz", "Пройти подбор заново", "btn outline")
       );
     case "school":
@@ -708,13 +769,13 @@ function view(route, arg) {
     case "article":
       return article([1, 2].includes(n) ? n : 0);
     case "paper":
-      return crumbs("Газета") + paper() + song();
+      return crumbs("Газета «ЖИЗНЬ С ДИАБЕТОМ»") + paper() + song();
     case "project":
       return (
         crumbs("Доступный самоконтроль") +
         project() +
         movie() +
-        cards([1, 4, 5, 0])
+        cards(meters)
       );
     case "about":
       return crumbs("Об организациях") + orgs(true) + song() + paper();
@@ -767,7 +828,7 @@ function view(route, arg) {
           "Личный кабинет",
         ) +
         panel(
-          "Начисляем 5% за повторные покупки вне клуба. Баллы можно использовать при покупке по розничным ценам. Один балл равен одному рублю." +
+          "Начисляем 5% за повторные покупки вне клуба. Один балл равен одному рублю. Можно списать до 50% стоимости каждого товара по розничной цене. Доставка и взносы оплачиваются отдельно. Во время действия клубных цен списание недоступно." +
             action("ref", "Пригласить друга"),
         )
       );
@@ -972,12 +1033,12 @@ function showQuiz() {
     [
       "Где будете пользоваться прибором?",
       ["Дома", "В поездках", "Дома и в дороге"],
-      ["home", "compact", "both"],
+      ["home", "travel", "both"],
     ],
     [
       "Что для вас важнее?",
-      ["Небольшой размер", "Голосовое сопровождение", "Простое управление"],
-      ["compact", "voice", "simple"],
+      ["Связь со смартфоном", "Голосовое сопровождение", "Простое управление"],
+      ["connect", "voice", "simple"],
     ],
     [
       "Какой бюджет вам подходит?",
@@ -1080,7 +1141,7 @@ document.addEventListener("click", (e) => {
             ...info,
             ["picker", "Подбор тест-полосок"],
             ["brands", "Бренды"],
-            ["paper", "Газета"],
+            ["paper", "Газета «ЖИЗНЬ С ДИАБЕТОМ»"],
             ["project", "Доступный самоконтроль"],
             ["faq", "Вопросы и ответы"],
           ]) +
@@ -1097,10 +1158,24 @@ document.addEventListener("click", (e) => {
     case "reg":
       auth(op === "reg");
       break;
+    case "retail":
+      state.logged = true;
+      state.club = false;
+      save();
+      render();
+      $("#pointsInput")?.focus({ preventScroll: true });
+      break;
+    case "usepoints":
+      updatePoints(pointsLimit());
+      break;
+    case "clearpoints":
+      updatePoints(0);
+      break;
     case "demo":
       enter(true);
       break;
     case "logout":
+      requestedPoints = 0;
       state.logged = state.club = false;
       save();
       go("home");
@@ -1112,6 +1187,7 @@ document.addEventListener("click", (e) => {
       location.reload();
       break;
     case "mode":
+      requestedPoints = 0;
       state.club = v === "active";
       save();
       go(v === "expired" ? "expired" : "account");
@@ -1195,9 +1271,6 @@ document.addEventListener("click", (e) => {
       quiz.pop();
       showQuiz();
       break;
-    case "cover":
-      pop("Газета «Жизнь с диабетом»", cover, "coverDialog");
-      break;
     case "listen": {
       let a = $("audio");
       a.paused
@@ -1219,6 +1292,7 @@ document.addEventListener("click", (e) => {
         "Заказ № " + id,
         para(esc(o.place || "Челябинск · СДЭК")) +
           o.items.map((x) => mini(x[0], x[1], false, x[2])).join("") +
+          (o.redeemed ? para((o.status === "Отменён" ? "Возвращено баллов — " : "Списано баллов — ") + o.redeemed) : "") +
           "<b>С доставкой " +
           money(o.price) +
           "</b>" +
@@ -1233,6 +1307,7 @@ document.addEventListener("click", (e) => {
       if (!o || o.status !== "Оплачен") break;
       o.status = "Отменён";
       state.spent = Math.max(0, state.spent - o.used);
+      state.points += o.redeemed || 0;
       save();
       closeModal();
       render();
@@ -1295,6 +1370,7 @@ document.addEventListener("click", (e) => {
       let d = new Date();
       d.setMonth(d.getMonth() + id);
       state.until = d.toLocaleDateString("ru-RU", { dateStyle: "long" });
+      requestedPoints = 0;
       state.club = true;
       state.spent = 0;
       state.plan = id;
@@ -1305,6 +1381,8 @@ document.addEventListener("click", (e) => {
     }
     case "pay": {
       if (!receipt || !allowed()) break;
+      state.points -= receipt.redeemed;
+      requestedPoints = 0;
       state.orders.unshift(receipt);
       state.spent += receipt.used;
       state.cart = {};
@@ -1313,6 +1391,14 @@ document.addEventListener("click", (e) => {
       go("thanks");
       break;
     }
+  }
+});
+document.addEventListener("input", ({ target }) => {
+  if (target.id === "pointsInput") updatePoints(target.value);
+  if (target.id === "otherPrice" || target.id === "otherShipping") {
+    otherPrice = $("#otherPrice").value;
+    otherShipping = $("#otherShipping").value;
+    $("#comparisonTotal").innerHTML = compareResult();
   }
 });
 document.addEventListener("change", (e) => {
@@ -1347,7 +1433,7 @@ document.addEventListener("submit", (e) => {
     case "membership":
       pop(
         "Заявка на проверке",
-        "<p>В прототипе можно показать следующий этап после одобрения заявки.</p>" +
+        "<p>Оплата пока недоступна. Организация проверит заявку и сообщит о решении. Ниже можно посмотреть пример одобрения.</p>" +
           B("approve:" + d.months, "Имитировать одобрение") +
           demo,
       );
@@ -1359,6 +1445,7 @@ document.addEventListener("submit", (e) => {
           status: "Оплачен",
           live: true,
           price: total(),
+          redeemed: redeemed(),
           used: club() ? packs() : 0,
           items: keys().map((i) => [+i, state.cart[i], unit(goods[i])]),
           place: "СДЭК · " + d.point,
@@ -1368,6 +1455,7 @@ document.addEventListener("submit", (e) => {
           "Оплата заказа",
           para(esc(d.town) + " · " + esc(d.point)) +
             demo +
+            (receipt.redeemed ? para("Оплата баллами — " + money(receipt.redeemed)) : "") +
             B("pay", "Имитировать оплату " + money(total())) +
             action("failed", "Отменить оплату", true),
         );
