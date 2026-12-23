@@ -104,7 +104,8 @@ const unit = (p) => (club() && p.pack ? p.pack * 390 : p.price);
 const packs = () =>
   Object.entries(state.cart).reduce((a, [id, q]) => a + goods[id].pack * q, 0);
 const remaining = () => limit() - state.spent - packs();
-const vk = `<a href="https://vk.com/diabet_174" target="_blank" rel="noopener" class="vk" aria-label="ВКонтакте"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M2 6h3.5c.3 4.7 2.4 6.7 4.2 7.1V6H13v4c1.8-.2 3.8-2 4.5-4H21c-.6 2.7-2.5 4.7-4.1 5.5 1.6.7 4 2.5 5 6H18c-.8-2.2-2.5-4-5-4.3v4.3h-.5C5 17.5 2.2 13.1 2 6Z"/></svg></a>`;
+const orgVK = "https://vk.com/diabet_174";
+const vk = `<a href="${orgVK}" target="_blank" rel="noopener" class="vk" aria-label="ВКонтакте"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path fill="white" d="M2 6h3.5c.3 4.7 2.4 6.7 4.2 7.1V6H13v4c1.8-.2 3.8-2 4.5-4H21c-.6 2.7-2.5 4.7-4.1 5.5 1.6.7 4 2.5 5 6H18c-.8-2.2-2.5-4-5-4.3v4.3h-.5C5 17.5 2.2 13.1 2 6Z"/></svg></a>`;
 const info = [
   ["about", "Об организациях"],
   ["delivery", "Доставка и оплата"],
@@ -150,6 +151,7 @@ function footer() {
       "Ассоциация",
       [
         ["about", "Об организациях"],
+        ["org-contacts", "Контакты МОО"],
         info[3],
         ["paper", "Газета «ЖИЗНЬ С ДИАБЕТОМ»"],
         info[2],
@@ -157,7 +159,7 @@ function footer() {
       ],
     ],
     [
-      "Контакты",
+      "Контакты магазина",
       [
         ["contacts", phone],
         ["contacts", "info@diabetrus.ru"],
@@ -199,17 +201,97 @@ function cards(ids) {
     })
     .join("")}</div>`;
 }
+// Both layers share the same coordinates, including when the banner is cropped.
+// The two axes of the print follow the long and short edges of the card.
+const pointsArt = `<svg class="pointsArt" viewBox="0 0 1672 941" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+  <image href="assets/points.webp?v=4" width="1672" height="941"/>
+  <image href="assets/logo.png" width="212" height="212" transform="matrix(1 -.16 .148 1 1128 363)" style="mix-blend-mode:multiply"/>
+</svg>`;
 function feature(k, file, route, cls = "") {
-  return `<section class="feature ${cls}"><div class="stack">${tag(h[k])}<h2>${h[k + 1]}</h2>${para(h[k + 2])}${k === 31 ? `<div class="row steps">${h.slice(34, 37).join("　　 ")}</div>${B("quiz", h[37])}` : action(route, h[k + 3], k === 62)}</div>${file ? img(file) : ""}</section>`;
+  return `<section class="feature ${cls}">${cls === "points" ? pointsArt : ""}<div class="stack">${tag(h[k])}<h2>${h[k + 1]}</h2>${para(h[k + 2])}${k === 31 ? `<div class="row steps">${h.slice(34, 37).join("　　 ")}</div>${B("quiz", h[37])}` : action(route, h[k + 3], k === 62)}</div>${file ? img(file) : ""}</section>`;
 }
 const schoolCards = (ids = [0, 1, 2]) =>
   `<div class="grid three stories">${ids.map((i) => L("article/" + i, img(["hands", "food", "feet"][i] + ".webp") + "<h3>" + h[41 + i * 2] + "</h3><small>" + h[42 + i * 2] + "</small>")).join("")}</div>`;
 function reviews(all = false) {
   return `<div class="grid ${all ? "two" : "three"}">${Array.from({ length: all ? 6 : 3 }, (_, i) => panel(`<b>${copy[36][3 + i * 2].slice(1)}</b><span class="stars">★★★★★</span>${para(copy[36][4 + i * 2].slice(1))}`, "review")).join("")}</div>`;
 }
+const orgPhones = '<a href="tel:+73512311120">8 (351) 231-11-20</a><a href="tel:+73517750074">8 (351) 775-00-74</a>';
+const orgEmail = '<a href="mailto:life_diabetes@mail.ru">life_diabetes@mail.ru</a>';
 function orgs(full = false) {
   const t = copy.org;
-  return `<section class="stack"><div class="org mint">${img("logo.png")}<div class="stack"><h2>${t[0]}</h2><h3>${t[1]}</h3>${para(t[2])}<p><b>Адрес организации</b><br>${copy.address}</p>${full ? action("contacts", "Контакты", true) : action("about", "Об организации", true)}</div></div><div class="org">${img("rda.webp")}<div><h3>${t[3]}</h3>${para(t[4])}</div></div></section>`;
+  const intro = `<div class="org mint">${img("logo.png", "Жизнь с диабетом")}<div class="stack"><h2>${t[0]}</h2><h3>${t[1]}</h3>${para(t[2])}
+    <address class="orgDetails"><div>${I("map-pin", 19)}${copy.address}</div><div>${I("phone", 19)}${orgPhones}</div><div>${I("mail", 19)}${orgEmail}</div></address>
+    ${full ? action("org-contacts", "Контакты организации", true) : action("about", "Об организации", true)}</div></div>`;
+  const rda = `<div class="org">${img("rda.webp", "РДА")}<div><h3>${t[3]}</h3>${para(t[4])}</div></div>`;
+  return `<section class="stack orgIntro">${intro}${full ? organizationStory() : ""}${rda}</section>`;
+}
+const album = [
+  ["mayorov.webp", "Медаль имени А. Ю. Майорова"],
+  ["ceremony.webp", "Церемония награждения"],
+  ["honorees.webp", "После вручения медали"],
+  ["joslin.webp", "Медаль Джослина, 2019 год"],
+];
+function photoButton(i, label = true) {
+  const [file, caption] = album[i];
+  return B("photo:" + i, `<span>${img(file, caption)}<i>${I("plus", 22)}</i></span>${label ? esc(caption) : ""}`, "albumPhoto", "Увеличить фото · " + caption);
+}
+function openPhoto(i) {
+  const [file, caption] = album[i];
+  const focus = modal.querySelector(":focus")?.dataset.do?.split(":")[0];
+  pop("Фотоархив МОО", img(file, caption) +
+    `<div class="albumControls">
+      ${B("prevphoto:" + (i + album.length - 1) % album.length, I("arrow-left"), "close", "Предыдущее фото")}
+      <div aria-live="polite"><small>${i + 1} из ${album.length}</small>${esc(caption)}</div>
+      ${B("nextphoto:" + (i + 1) % album.length, I("arrow-right"), "close", "Следующее фото")}</div>`, "photoView");
+  if (focus) modal.querySelector('[data-do^="' + focus + '"]')?.focus({preventScroll:true});
+}
+modal.addEventListener("keydown", (e) => {
+  if (!modal.classList.contains("photoView")) return;
+  const cmd = {ArrowLeft:"prevphoto", ArrowRight:"nextphoto"}[e.key];
+  if (cmd) modal.querySelector('[data-do^="' + cmd + '"]').click();
+});
+function organizationStory() {
+  return `<section class="chair">
+    ${img("chairman.webp", "Вячеслав Викторович Степанов")}
+    <div class="stack">${tag("Председатель МОО")}
+      <h2>Вячеслав Викторович Степанов</h2>
+      <p>В 2006 году создал МОО «Диабетическое общество инвалидов „ЖИЗНЬ С ДИАБЕТОМ“» и с тех пор руководит организацией.</p>
+      <p>Инициировал создание Совета общественных организаций при Министерстве здравоохранения Челябинской области. Имеет высшее образование.</p>
+      <p class="awardNote">Лауреат премии Законодательного Собрания Челябинской области в сфере здравоохранения.</p>
+    </div>
+  </section>
+  <section class="medals">
+    <div class="stack">${tag("История награды")}
+      <h2>50 мужественных лет с диабетом</h2>
+      <p>Российская диабетическая ассоциация учредила медаль «За 50 мужественных лет с сахарным диабетом» имени А. Ю. Майорова. Её вручают людям, которые живут с диабетом полвека и дольше.</p>
+      <p>Награда носит имя врача-эндокринолога Александра Юрьевича Майорова. С 2014 года он возглавлял ассоциацию и защищал интересы людей с диабетом.</p>
+      <p>Первые медали вручили в 2023 году на конференции, посвящённой Всемирному дню борьбы с диабетом.</p>
+    </div>${photoButton(0, false)}
+  </section>
+  <section class="stack album">${tag("50 лет на инсулинотерапии")}<h3>Медалисты и награды Челябинской области</h3>
+    <div class="albumGrid">${album.slice(1).map((_,i) => photoButton(i+1)).join("")}</div>
+  </section>`;
+}
+function orgHeader(route) {
+  return `<header class="orgBar">${L("about", img("logo.png","Жизнь с диабетом"),"logo")}
+    <nav>${L("about","Об организациях",route === "about" ? "current" : "")}
+    ${L("org-contacts","Контакты",route === "org-contacts" ? "current" : "")}</nav>
+    ${L("home", I("arrow-left",18)+" В магазин","orgBack")}</header>`;
+}
+function orgContacts() {
+  return `<h1>Контакты организации</h1>
+    <section class="contactGrid">
+    <div class="stack panel mint">${img("logo.png", "Жизнь с диабетом")}<h3>${copy.org[1]}</h3>
+      <address class="orgDetails"><div>${I("map-pin",20)}${copy.address}</div></address>
+    </div>
+    <div class="stack panel contactLinks">
+      <div>${I("phone")}<div><small>Телефоны МОО</small>${orgPhones}</div></div>
+      <div>${I("mail")}<div><small>Электронная почта</small>${orgEmail}</div></div>
+      <div>${vk}<div><small>ВКонтакте</small><a href="${orgVK}" target="_blank" rel="noopener">diabet_174</a></div></div>
+    </div></section>`;
+}
+function orgFooter() {
+  return `<footer class="orgFoot"><div class="wrap row between">${L("about","МОО «ЖИЗНЬ С ДИАБЕТОМ»")}${L("org-contacts","Контакты организации")}${vk}</div></footer>`;
 }
 
 function step(cmd, v, min = 1, max = 99) {
@@ -537,10 +619,13 @@ function orderCard(o) {
     `<div class="row between"><h3>№ ${o.id} · ${o.status}</h3><b>${money(o.price)}</b></div><small>${o.date} · СДЭК · Доставка 500 ₽</small>${o.items.map((x) => mini(x[0], x[1], false, x[2])).join("")}<div class="row">${B("order:" + o.id, "Подробнее о заказе", "btn outline")}${B("repeat:" + o.id, "Повторить заказ", "btn outline")}</div>`,
   );
 }
+const inMembership = () => state.logged && routeInfo()[0] === "membership";
+const paymentDetails = () =>
+  `<div class="paymentDetails"><small>Получатель</small><p>${copy[12][9]}</p><small>Назначение платежа</small><p class="purpose">${copy[12][15]}</p></div>`;
 function membership() {
   const c = copy[12];
   return split(
-    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3><p>${c[9]}</p><small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
+    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3>${paymentDetails()}<small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
     panel(
       form(
         "membership",
@@ -618,6 +703,7 @@ function account(route) {
     body = `<div class="feature dashboard"><div class="stack">${tag("Жизнь с диабетом / Клуб")}<h2>Забота о вас — каждый день</h2>Участие активно до ${until()}${action("membership", "Управлять участием", true)}</div>${img("group.png")}</div>
  <div class="grid three">${[state.plan + " мес. · Срок участия", limit() - state.spent + " уп. · Доступно", orders().length + " · Заказы"].map((t) => panel("<b>" + t + "</b>")).join("")}</div>
  ${panel(`<h3>Ваши доступные лимиты</h3>ДИАКОНТ · использовано ${state.spent} из ${limit()} упаковок<progress max="${limit()}" value="${state.spent}"></progress><p>Осталось ${limit() - state.spent} уп. до ${until()}</p>${action("cat/0", "Купить расходники")}`)}
+ ${state.demoContribution ? panel(`<h3>Спасибо за поддержку!</h3><b>Демонстрационный взнос · ${money(state.demoContribution)}</b>${paymentDetails()}${demo}`) : ""}
  <h3>Последний заказ</h3>${orderCard(orders()[0])}`;
   return (
     crumbs(title) +
@@ -629,7 +715,7 @@ function contact(wholesale) {
   return (
     crumbs(c[1]) +
     split(
-      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : `<h3>Адрес организации</h3><p>${copy.address}</p>${vk}`}</div>`,
+      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : `<div class="stack shopLinks"><a href="tel:+78001005112">${I("phone",20)} ${phone}</a><a href="mailto:info@diabetrus.ru">${I("mail",20)} info@diabetrus.ru</a></div>`}</div>`,
       panel(
         form(
           "request",
@@ -777,6 +863,8 @@ function view(route, arg) {
         movie() +
         cards(meters)
       );
+    case "org-contacts":
+      return orgContacts();
     case "about":
       return crumbs("Об организациях") + orgs(true) + song() + paper();
     case "contacts":
@@ -901,10 +989,11 @@ function routeInfo() {
 }
 function render(scroll = false) {
   const [route, arg] = routeInfo();
+  const inOrg = route === "about" || route === "org-contacts";
   root.innerHTML =
-    header() +
+    (inOrg ? orgHeader(route) : header()) +
     `<main id="content" class="wrap ${route === "home" ? "home" : "inner"}">${view(route, arg)}</main>` +
-    footer();
+    (inOrg ? orgFooter() : footer());
   document.title =
     ($("h1")?.textContent.replace(/\s+/g, " ") || "Магазин") +
     " · Жизнь с диабетом";
@@ -1126,6 +1215,11 @@ document.addEventListener("click", (e) => {
   const [op, v, w] = b.dataset.do.split(":"),
     id = Number(v);
   switch (op) {
+    case "photo":
+    case "prevphoto":
+    case "nextphoto":
+      openPhoto(id);
+      break;
     case "close":
       closeModal();
       break;
@@ -1176,6 +1270,7 @@ document.addEventListener("click", (e) => {
       break;
     case "logout":
       requestedPoints = 0;
+      delete state.demoContribution;
       state.logged = state.club = false;
       save();
       go("home");
@@ -1356,10 +1451,11 @@ document.addEventListener("click", (e) => {
       );
       break;
     case "approve":
+      if (!inMembership() || ![3,12].includes(id)) break;
       pop(
         "Заявка проверена",
         demo +
-          "<h3>Взнос на уставную деятельность</h3>" +
+          paymentDetails() +
           B(
             "donate:" + v,
             "Имитировать оплату " + money(id === 3 ? 1000 : 3000),
@@ -1367,8 +1463,10 @@ document.addEventListener("click", (e) => {
       );
       break;
     case "donate": {
+      if (!inMembership() || ![3,12].includes(id)) break;
       let d = new Date();
       d.setMonth(d.getMonth() + id);
+      state.demoContribution = id === 3 ? 1000 : 3000;
       state.until = d.toLocaleDateString("ru-RU", { dateStyle: "long" });
       requestedPoints = 0;
       state.club = true;
@@ -1431,6 +1529,7 @@ document.addEventListener("submit", (e) => {
       go("picker/" + d.model);
       break;
     case "membership":
+      if (!inMembership() || !["3","12"].includes(d.months)) break;
       pop(
         "Заявка на проверке",
         "<p>Оплата пока недоступна. Организация проверит заявку и сообщит о решении. Ниже можно посмотреть пример одобрения.</p>" +

@@ -643,8 +643,17 @@ header.wrap {
 }
 .points {
   color: white;
-  background: #062921 url(assets/points.webp) right center/cover no-repeat;
-  grid-template-columns: minmax(0, 680px) 1fr;
+  background: #062921;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 51% 1fr;
+}
+.pointsArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
 }
 .points .stack {
   padding: 40px;
@@ -1340,11 +1349,10 @@ dialog .menuItem {
   h2 {
     font-size: 32px;
   }
-  .points {
-    background-position: 66% center;
-  }
+
+  .points { grid-template-columns: 1fr; }
   .points .stack {
-    background: linear-gradient(90deg, #062921f5, transparent);
+    background: linear-gradient(90deg, #062921f5, #062921b8 45%, transparent 64%);
   }
   .points h2 {
     max-width: 55%;
@@ -1420,9 +1428,6 @@ dialog .menuItem {
   }
   .feature > .stack {
     padding: 22px;
-  }
-  .points {
-    grid-template-columns: 1fr;
   }
   .heroCopy .btn {
     width: auto;
@@ -1598,14 +1603,18 @@ dialog .menuItem {
     font-size: 16px;
   }
   .points {
-    background-size: 100% auto;
-    background-position: bottom right;
-    background-color: #062921;
-    padding-bottom: 38%;
+    padding-bottom: min(72%, 340px);
+  }
+  .pointsArt {
+    inset: auto 0 0 auto;
+    width: min(170%, 800px);
+    height: auto;
+    aspect-ratio: 1672 / 941;
+    mask-image: linear-gradient(transparent, black 17%);
   }
   .points .stack {
-    background: linear-gradient(#062921 85%, transparent);
-    padding-bottom: 38px;
+    background: linear-gradient(#062921 76%, transparent);
+    padding-bottom: 32px;
   }
   .points h2,
   .points p {
@@ -2034,4 +2043,138 @@ dialog .menuItem {
   :is(a, button, .product, .wave i, a img, button img, a svg, button svg) {
     transform: none !important;
   }
+}
+
+/* Organization pages have their own navigation and contact details. */
+.orgBar, .orgBar nav, .orgBack {
+  display: flex;
+  align-items: center;
+}
+.orgBar {
+  max-width: 1440px;
+  margin: auto;
+  padding: 20px var(--gutter);
+  gap: 42px;
+  border-bottom: 1px solid var(--line);
+}
+.orgBar .logo { width: 72px; height: 72px; }
+.orgBar nav { gap: 30px; font-weight: 700; }
+.orgBar .current {
+  color: #306749;
+  text-decoration: underline 3px;
+  text-underline-offset: 9px;
+}
+.orgBack { margin-left: auto; gap: 8px; }
+.orgFoot { margin-top:auto; }
+#site:has(.orgBar) { display:flex; flex-direction:column; min-height:100vh; }
+.orgBar, .orgFoot { width:100%; }
+.orgBar + .wrap { margin-block: 0; }
+.orgDetails { display:grid; gap: 10px; font-style: normal; margin: 8px 0; }
+.orgDetails > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items:center;
+  gap:6px 12px;
+}
+.orgDetails svg { color: #357454; }
+.orgDetails a + a { grid-column:2; }
+.orgDetails a, .contactLinks a, .shopLinks a { font-weight:700; width:fit-content; }
+@media (min-width: 900px) {
+  .orgDetails > div:has(a+a) { display:flex; gap:12px; }
+  .orgDetails a + a { padding-left: 14px; border-left:1px solid #aac3b5; }
+}
+.orgIntro > section { width:100%; margin-block:18px; }
+.chair, .medals, .contactGrid {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0, 34fr) minmax(0,66fr);
+  gap:clamp(24px, 5vw, 78px);
+}
+.chair { padding-inline:clamp(0px,5vw,80px); }
+.chair > img { width:100%; aspect-ratio:4/5; object-position:50% 20%; }
+.chair h2, .medals h2 { font-size:clamp(27px, 2.7vw,38px); line-height:1.2; text-wrap:balance; }
+.chair p, .medals p { line-height:1.6; max-width:66ch; }
+.awardNote { padding:6px 0 6px 18px; border-left:3px solid #d5a257; font-weight:600; }
+.medals {
+  grid-template-columns:minmax(0, 11fr) minmax(0, 9fr);
+  background:var(--mist);
+  border-radius:var(--rad);
+  padding:clamp(22px,3vw,48px);
+  gap:clamp(22px,3vw,48px);
+}
+.albumGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+.albumPhoto {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  text-align:left;
+  font-weight:600;
+  gap:12px;
+  width:100%;
+  cursor:zoom-in;
+}
+.albumPhoto span {
+  position:relative;
+  display:block;
+  width:100%;
+  overflow:hidden;
+  border-radius:var(--rad);
+}
+.albumPhoto img { width:100%; aspect-ratio:3/2; transition:transform var(--zoom); }
+.albumPhoto i {
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  background:#fffffff2;
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+}
+@media (hover:hover) {
+  .albumPhoto:hover img { transform:scale(1.035); }
+  :is(.orgBar,.shopLinks,.contactGrid,.orgDetails) a:not(.vk,.logo):hover {
+    color:#34684f; text-decoration:underline; text-underline-offset:4px;
+  }
+}
+dialog.photoView { width:min(940px,94vw); padding:20px; }
+.photoView img { width:100%; max-height:calc(90dvh - 200px); object-fit:contain; }
+.albumControls { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:center; }
+.albumControls .close { flex-shrink:0; }
+.contactGrid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:24px; }
+.contactGrid .panel { justify-content:center; padding:clamp(20px,3vw,48px); }
+.contactGrid .panel img { width:96px; }
+.contactGrid h3 { font-size:clamp(17px,1.5vw,22px); }
+.contactLinks > div { display:flex; align-items:center; gap:18px; }
+.contactLinks > div + div { border-top:1px solid var(--line); padding-top:16px; }
+.contactLinks > div > svg { margin-inline:3px; }
+.contactLinks > div > div { display:grid; gap:6px; font-size:clamp(16px,1.55vw,21px); }
+.contactLinks a.vk { width:30px; }
+.shopLinks svg { margin-right:6px; }
+.paymentDetails small { margin-bottom:5px; }
+.paymentDetails small:not(:first-child) { margin-top:14px; }
+.purpose { font-weight:700; }
+@media(max-width:850px) {
+  .chair { padding-inline:0; }
+  .medals { grid-template-columns:1fr; }
+  .medals .albumPhoto { max-width:480px; justify-self:center; }
+  .albumGrid { gap:12px; }
+  .orgBar { gap:24px; }
+}
+@media(max-width:700px) {
+  .orgBar { flex-wrap:wrap; gap:16px; padding-block:14px 21px; }
+  .orgBar .logo { width:55px; height:55px; }
+  .orgBar nav { width:100%; order:3; gap:20px; font-size:15px; }
+  .orgFoot .wrap { flex-direction:column; align-items:flex-start; gap:18px; }
+  .contactGrid,.chair,.albumGrid { grid-template-columns:1fr; }
+  .chair > img { max-width:340px; justify-self:center; aspect-ratio:5/5; }
+  .orgIntro > section { margin-block:10px; }
+  .albumGrid { gap:22px; }
+  .contactLinks > div { gap:10px; }
+  .contactLinks > div > div { font-size:15px; }
+  dialog.photoView { padding:14px; }
+  .albumControls { font-size:14px; }
+  .orgDetails { font-size:15px; }
 }
