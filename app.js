@@ -173,7 +173,7 @@ function footer() {
 <small>Прототип для согласования. Цены, отзывы, наличие и условия клуба показаны для примера. ${B("reset", "Сбросить демо", "link")}</small></div></footer>`;
 }
 function intro() {
-  return `<section class="intro"><div class="heroCopy"><div>${h[0]}</div><h1>${h[1]}</h1><p>${h[2]}</p><div class="row">${action("catalog", h[3])}${B("quiz", h[4], "btn outline")}</div></div>${img("hero.webp", "Измерение сахара дома")}</section>
+  return `<section class="intro"><div class="heroCopy"><div>${h[0]}</div><h1>${h[1]}</h1><p>${h[2]}</p><div class="row">${action("catalog", h[3])}${B("quiz", h[4], "btn outline")}</div></div>${img("diacont-home.webp", "Домашний самоконтроль с глюкометром ДИАКОНТ Коннект")}</section>
 <div class="benefits">${["calendar-days", "shield-check", "truck", "badge-percent"].map((k, i) => `<div>${I(k, 30)}${h[5 + i]}</div>`).join("")}</div>`;
 }
 const categories = () =>
@@ -208,10 +208,10 @@ const pointsArt = `<svg class="pointsArt" viewBox="0 0 1672 941" preserveAspectR
   <image href="assets/logo.png" width="212" height="212" transform="matrix(1 -.16 .148 1 1128 363)" style="mix-blend-mode:multiply"/>
 </svg>`;
 function feature(k, file, route, cls = "") {
-  return `<section class="feature ${cls}">${cls === "points" ? pointsArt : ""}<div class="stack">${tag(h[k])}<h2>${h[k + 1]}</h2>${para(h[k + 2])}${k === 31 ? `<div class="row steps">${h.slice(34, 37).join("　　 ")}</div>${B("quiz", h[37])}` : action(route, h[k + 3], k === 62)}</div>${file ? img(file) : ""}</section>`;
+  return `<section class="feature ${cls}">${cls === "points" ? pointsArt : ""}<div class="stack">${tag(h[k])}<h2>${h[k + 1]}</h2>${para(h[k + 2])}${k === 31 ? `<div class="row steps">${h.slice(34, 37).join("　　 ")}</div>${B("quiz", h[37])}` : action(route, h[k + 3], k === 62)}</div>${file ? img(file, k === 31 ? "ДИАКОНТ Коннект" : "") : ""}</section>`;
 }
 const schoolCards = (ids = [0, 1, 2]) =>
-  `<div class="grid three stories">${ids.map((i) => L("article/" + i, img(["hands", "food", "feet"][i] + ".webp") + "<h3>" + h[41 + i * 2] + "</h3><small>" + h[42 + i * 2] + "</small>")).join("")}</div>`;
+  `<div class="grid three stories">${ids.map((i) => L("article/" + i, img(["diacont-reading", "food", "feet"][i] + ".webp",i === 0 ? "Глюкометр ДИАКОНТ Коннект" : "") + "<h3>" + h[41 + i * 2] + "</h3><small>" + h[42 + i * 2] + "</small>")).join("")}</div>`;
 function reviews(all = false) {
   return `<div class="grid ${all ? "two" : "three"}">${Array.from({ length: all ? 6 : 3 }, (_, i) => panel(`<b>${copy[36][3 + i * 2].slice(1)}</b><span class="stars">★★★★★</span>${para(copy[36][4 + i * 2].slice(1))}`, "review")).join("")}</div>`;
 }
@@ -226,16 +226,33 @@ function orgs(full = false) {
   return `<section class="stack orgIntro">${intro}${full ? organizationStory() : ""}${rda}</section>`;
 }
 const album = [
+  ["archive/05.webp", "Вручение премии Законодательного Собрания Челябинской области в сфере здравоохранения"],
+  ["archive/04.webp", "Награда и удостоверение лауреата Вячеслава Викторовича Степанова, 2021 год"],
+  ["joslin.webp", "Медаль Джослина"],
   ["mayorov.webp", "Медаль имени А. Ю. Майорова"],
-  ["ceremony.webp", "Церемония награждения"],
-  ["honorees.webp", "После вручения медали"],
-  ["joslin.webp", "Медаль Джослина, 2019 год"],
+  ["archive/10.webp", "Международный форум"],
+  ["archive/event-3.webp", "Групповое занятие в школе диабета"],
+  ["archive/event-7.webp", "Вручение общественного знака «Доверие»"],
+  ["archive/event-18.webp", "Победа команды на первом чемпионате России"],
+  ["archive/event-20.webp", "Новогодний праздник для детей"],
+  ["archive/event-27.webp", "Встреча РДА и Всероссийского общества слепых"],
+  ["archive/event-39.webp", "Авторская школа диабета"],
+  ["archive/event-40.webp", "Участники школы со справочниками «Ваши права»"],
+  ["archive/event-42.webp", "Занятие йогой для детей и взрослых"],
+  ["archive/event-45.webp", "Индивидуальная консультация в школе диабета"],
+  ["archive/event-54.webp", "Благодарственное письмо Всероссийского общества слепых, 2024 год"],
+  ["archive/03.webp", "Медаль Джослина и средства самоконтроля ДИАКОНТ"],
+];
+const films = [
+  ["health", "Программа «Здоровье»", "03:49", "Первое вручение медали Джослина в Челябинской области"],
+  ["rda", "Юбилей РДА", "02:48", "Встречи, праздники и спортивные события разных лет"],
 ];
 function photoButton(i, label = true) {
   const [file, caption] = album[i];
-  return B("photo:" + i, `<span>${img(file, caption)}<i>${I("plus", 22)}</i></span>${label ? esc(caption) : ""}`, "albumPhoto", "Увеличить фото · " + caption);
+  return B("photo:" + i, `<span><img loading="lazy" src="assets/${file}" alt=""><i>${I("plus", 22)}</i></span>${label ? esc(caption) : ""}`, "albumPhoto", "Увеличить фото · " + esc(caption));
 }
 function openPhoto(i) {
+  if (!album[i]) return;
   const [file, caption] = album[i];
   const focus = modal.querySelector(":focus")?.dataset.do?.split(":")[0];
   pop("Фотоархив МОО", img(file, caption) +
@@ -250,6 +267,26 @@ modal.addEventListener("keydown", (e) => {
   const cmd = {ArrowLeft:"prevphoto", ArrowRight:"nextphoto"}[e.key];
   if (cmd) modal.querySelector('[data-do^="' + cmd + '"]').click();
 });
+const awards = {
+  joslin: ["Медаль Джослина", 2, "В 1948 году в Бостоне команда врача Эллиота Джослина начала награждать людей, проживших с диабетом 25 лет. Со временем всё больше людей перешагивали этот рубеж.", "В 1970 году в центре Джослина появилась бронзовая медаль за 50 лет жизни с диабетом. В Челябинской области её впервые вручили в 2016 году."],
+  mayorov: ["Медаль имени А. Ю. Майорова", 3, "Российская диабетическая ассоциация учредила медаль «За 50 мужественных лет с сахарным диабетом» в память об эндокринологе Александре Юрьевиче Майорове, президенте ассоциации и одном из создателей школ диабета в России.", "Первые медали вручили в 2023 году на конференции, посвящённой Всемирному дню борьбы с диабетом."]
+};
+const awardDate = p => new Date(p.date + "T12:00:00").toLocaleDateString("ru-RU", {day:"numeric",month:"long",year:"numeric"});
+function portrait(p) {
+  const src = p.photo.startsWith("data:image/") ? p.photo : "assets/" + p.photo;
+  return `<img loading="lazy" src="${esc(src)}" alt="${esc(p.name)}">`;
+}
+function showPerson(p) {
+  pop(esc(p.name), `<div class="lifeGrid">${portrait(p)}<div class="stack">${tag(awards[p.medal][0])}<b>${awardDate(p)}</b><p>${esc(p.story)}</p>
+    ${p.source ? `<a href="${esc(p.source)}" target="_blank" rel="noopener" class="link">Публикация о вручении ↗</a>` : ""}</div></div>`, "large lifeStory");
+}
+function awardGroup(key) {
+  const [title, i, start, end] = awards[key];
+  return `<div class="medals">${photoButton(i,false)}<div class="stack"><h3>${title}</h3><p>${start}</p><p>${end}</p></div></div>
+    <div class="recipientGrid">${medalists.map((p,j) => p.medal === key ? B("life:"+j,
+      `<span>${portrait(p)}</span><strong>${esc(p.name)}</strong><small>Вручение · ${awardDate(p)}</small><b>Читать историю ${I("arrow-right",18)}</b>`,
+      "lifeCard") : "").join("")}</div>`;
+}
 function organizationStory() {
   return `<section class="chair">
     ${img("chairman.webp", "Вячеслав Викторович Степанов")}
@@ -258,18 +295,19 @@ function organizationStory() {
       <p>В 2006 году создал МОО «Диабетическое общество инвалидов „ЖИЗНЬ С ДИАБЕТОМ“» и с тех пор руководит организацией.</p>
       <p>Инициировал создание Совета общественных организаций при Министерстве здравоохранения Челябинской области. Имеет высшее образование.</p>
       <p class="awardNote">Лауреат премии Законодательного Собрания Челябинской области в сфере здравоохранения.</p>
+      <div class="proof">${photoButton(0,false)}${photoButton(1,false)}</div>
     </div>
   </section>
-  <section class="medals">
-    <div class="stack">${tag("История награды")}
-      <h2>50 мужественных лет с диабетом</h2>
-      <p>Российская диабетическая ассоциация учредила медаль «За 50 мужественных лет с сахарным диабетом» имени А. Ю. Майорова. Её вручают людям, которые живут с диабетом полвека и дольше.</p>
-      <p>Награда носит имя врача-эндокринолога Александра Юрьевича Майорова. С 2014 года он возглавлял ассоциацию и защищал интересы людей с диабетом.</p>
-      <p>Первые медали вручили в 2023 году на конференции, посвящённой Всемирному дню борьбы с диабетом.</p>
-    </div>${photoButton(0, false)}
+  <section class="stack tributes">${tag("Награды и истории")}
+    <h2>50 лет жизни с диабетом</h2>
+    ${awardGroup("joslin")}${awardGroup("mayorov")}
   </section>
-  <section class="stack album">${tag("50 лет на инсулинотерапии")}<h3>Медалисты и награды Челябинской области</h3>
-    <div class="albumGrid">${album.slice(1).map((_,i) => photoButton(i+1)).join("")}</div>
+  <section class="stack archive">${tag("Фотоархив")}<h2>Жизнь организации</h2>
+    <div class="albumGrid">${album.slice(4).map((_,i)=>photoButton(i+4)).join("")}</div>
+  </section>
+  <section class="stack">${tag("Видеоархив")}<h2>События в кадре</h2>
+    <div class="filmGrid">${films.map(([file,title,length,desc],i)=>B("film:"+i,
+      `<span><img src="assets/archive/${file}.webp" loading="lazy" alt=""><i>${I("play",25)}</i><small>${length}</small></span><strong>${title}</strong><p>${desc}</p>`, "filmCard", "Смотреть · "+title)).join("")}</div>
   </section>`;
 }
 function orgHeader(route) {
@@ -356,12 +394,12 @@ function home() {
     `<section>${head(h[9])}${categories()}</section>
 <section>${head(h[18])}${cards([0, 1, 2, 3])}</section>
 ${state.notice ? `<aside class="notice row between">${L("club", "Для участников клуба действуют специальные цены. Узнать условия")}${B("dismiss", I("x", 20), "", "Закрыть")}</aside>` : ""}
-${project()}${feature(31, "quiz.png", "", "quiz")}${movie()}
+${project()}${feature(31, "diacont-quiz.webp", "", "quiz")}${movie()}
 <section>${head('<span class="tag">' + h[38] + "</span>" + h[39], action("school", h[40], true))}${schoolCards()}</section>
-${feature(47, "", "points", "points")}${feature(62, "group.png", "club", "clubPromo")}
+${feature(47, "", "points", "points")}${feature(62, "club.webp", "club", "clubPromo")}
 ${orgs()}${paper()}${song()}
 <section>${head(h[51], L("reviews", "Все отзывы →"))}${reviews()}</section>
-${feature(58, "wholesale.png", "wholesale", "wholesale")}`
+${feature(58, "diacont-supply.webp", "wholesale", "wholesale")}`
   );
 }
 function field(
@@ -480,7 +518,7 @@ function picker(model) {
         "Показать товары",
       ),
       "mint",
-    )}${img("wholesale.png")}</div>
+    )}${img("diacont-supply.webp")}</div>
  ${model == null ? "" : "<section>" + head("Расходники для " + goods[meters[model]].title.replace("Глюкометр ", "")) + "<p>Перед покупкой уточните совместимость полосок и тип прокалывателя по инструкции к вашему комплекту.</p>" + cards([meters[model] === 6 ? 7 : 0, 8]) + "</section>"}`
   );
 }
@@ -580,7 +618,7 @@ function clubPage() {
   let c = copy[11];
   return (
     crumbs(c[1]) +
-    `<div class="feature"><div class="stack">${tag(c[2])}<h2>${c[3]}</h2><p>${c[4]}</p>${B("account", c[5].slice(1))}</div>${img("group.png")}</div>
+    `<div class="feature"><div class="stack">${tag(c[2])}<h2>${c[3]}</h2><p>${c[4]}</p>${B("account", c[5].slice(1))}</div>${img("club.webp")}</div>
 <div class="grid three">${[6, 9, 12].map((i) => panel(tag(c[i]) + "<h3>" + c[i + 1] + "</h3>" + para(c[i + 2]))).join("")}</div>
 ${split(panel("<h3>" + c[15] + "</h3>" + para(c[16]) + "<small>" + c[17] + "</small>"), panel("<h3>" + c[18] + '</h3><div class="line">3 месяца <b>1 000 ₽</b></div><div class="line">12 месяцев <b>3 000 ₽</b></div>' + para(c[24]) + B("membership", "Подробнее в кабинете"), "mint"))}`
   );
@@ -619,13 +657,23 @@ function orderCard(o) {
     `<div class="row between"><h3>№ ${o.id} · ${o.status}</h3><b>${money(o.price)}</b></div><small>${o.date} · СДЭК · Доставка 500 ₽</small>${o.items.map((x) => mini(x[0], x[1], false, x[2])).join("")}<div class="row">${B("order:" + o.id, "Подробнее о заказе", "btn outline")}${B("repeat:" + o.id, "Повторить заказ", "btn outline")}</div>`,
   );
 }
+let pendingPlan = null, approvedPlan = null;
 const inMembership = () => state.logged && routeInfo()[0] === "membership";
+// Display only. The bank integration must set recipient and purpose server-side.
+const bankFields = [
+  ["ИНН", ""], ["КПП", ""], ["Банк", ""], ["БИК", ""],
+  ["Расчётный счёт", ""], ["Корреспондентский счёт", ""]
+];
+const beneficiary = () => `<details class="beneficiary">
+  <summary>Банковские реквизиты МОО</summary>
+  <dl>${bankFields.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value) || "Уточняется"}</dd></div>`).join("")}</dl>
+  </details>`;
 const paymentDetails = () =>
   `<div class="paymentDetails"><small>Получатель</small><p>${copy[12][9]}</p><small>Назначение платежа</small><p class="purpose">${copy[12][15]}</p></div>`;
 function membership() {
   const c = copy[12];
   return split(
-    `<div class="stack">${img("group.png", "", "wide")}<h3>${c[8]}</h3>${paymentDetails()}<small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
+    `<div class="stack">${img("club.webp", "", "wide")}<h3>${c[8]}</h3>${paymentDetails()}<small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
     panel(
       form(
         "membership",
@@ -700,7 +748,7 @@ function account(route) {
       ),
     );
   else
-    body = `<div class="feature dashboard"><div class="stack">${tag("Жизнь с диабетом / Клуб")}<h2>Забота о вас — каждый день</h2>Участие активно до ${until()}${action("membership", "Управлять участием", true)}</div>${img("group.png")}</div>
+    body = `<div class="feature dashboard"><div class="stack">${tag("Жизнь с диабетом / Клуб")}<h2>Забота о вас — каждый день</h2>Участие активно до ${until()}${action("membership", "Управлять участием", true)}</div>${img("club.webp")}</div>
  <div class="grid three">${[state.plan + " мес. · Срок участия", limit() - state.spent + " уп. · Доступно", orders().length + " · Заказы"].map((t) => panel("<b>" + t + "</b>")).join("")}</div>
  ${panel(`<h3>Ваши доступные лимиты</h3>ДИАКОНТ · использовано ${state.spent} из ${limit()} упаковок<progress max="${limit()}" value="${state.spent}"></progress><p>Осталось ${limit() - state.spent} уп. до ${until()}</p>${action("cat/0", "Купить расходники")}`)}
  ${state.demoContribution ? panel(`<h3>Спасибо за поддержку!</h3><b>Демонстрационный взнос · ${money(state.demoContribution)}</b>${paymentDetails()}${demo}`) : ""}
@@ -715,7 +763,7 @@ function contact(wholesale) {
   return (
     crumbs(c[1]) +
     split(
-      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("wholesale.png", "", "wide") : `<div class="stack shopLinks"><a href="tel:+78001005112">${I("phone",20)} ${phone}</a><a href="mailto:info@diabetrus.ru">${I("mail",20)} info@diabetrus.ru</a></div>`}</div>`,
+      `<div class="stack"><h2>${c[2]}</h2><p>${c[3]}</p>${wholesale ? img("diacont-supply.webp", "", "wide") : `<div class="stack shopLinks"><a href="tel:+78001005112">${I("phone",20)} ${phone}</a><a href="mailto:info@diabetrus.ru">${I("mail",20)} info@diabetrus.ru</a></div>`}</div>`,
       panel(
         form(
           "request",
@@ -772,7 +820,7 @@ function article(id) {
     ];
   return (
     crumbs(t) +
-    `<div class="article"><div class="stack"><small>${id ? h[42 + id * 2] : c[2]}</small>${img(["hands", "food", "feet"][id] + ".webp", t, "wide")}${id ? "" : para(c[3]) + para(c[4])}${sections.map(([a, b], i) => `<h3 id="part${i}">${a}</h3><p>${b}</p>`).join("")}${id ? "" : panel("<b>" + c[17] + "</b>" + c[18], "mint")}<small>${c[19]}</small>${id ? "" : "<b>Источники</b><small>" + c[21] + "<br>" + c[22] + "</small>"}
+    `<div class="article"><div class="stack"><small>${id ? h[42 + id * 2] : c[2]}</small>${img(["diacont-reading", "food", "feet"][id] + ".webp", t, "wide")}${id ? "" : para(c[3]) + para(c[4])}${sections.map(([a, b], i) => `<h3 id="part${i}">${a}</h3><p>${b}</p>`).join("")}${id ? "" : panel("<b>" + c[17] + "</b>" + c[18], "mint")}<small>${c[19]}</small>${id ? "" : "<b>Источники</b><small>" + c[21] + "<br>" + c[22] + "</small>"}
 <h3>Поделиться</h3><div class="row"><a class="btn outline" href="https://vk.com/share.php?url=${encodeURIComponent(location.href)}" target="_blank" rel="noopener">ВКонтакте</a>${B("copyarticle", "Скопировать ссылку", "btn outline")}</div></div>
 ${panel("<h3>В этой статье</h3>" + sections.map(([a], i) => B("jump:part" + i, i + 1 + ". " + a, "link")).join(""), "mint")}</div><section>${head("Читайте также", action("school", "Все статьи", true))}${schoolCards([0, 1, 2].filter((k) => k !== id))}</section>`
   );
@@ -1023,6 +1071,7 @@ function render(scroll = false) {
   if (scroll) window.scrollTo(0, 0);
 }
 function closeModal() {
+  pendingPlan = approvedPlan = null;
   modal.querySelector("video")?.pause();
   modal.close();
   modal.innerHTML = "";
@@ -1215,6 +1264,16 @@ document.addEventListener("click", (e) => {
   const [op, v, w] = b.dataset.do.split(":"),
     id = Number(v);
   switch (op) {
+    case "life":
+      if (medalists[id]) showPerson(medalists[id]);
+      break;
+    case "film": {
+      if (!films[id]) break;
+      $("audio")?.pause();
+      const [file, title] = films[id];
+      pop(title, `<video controls autoplay playsinline poster="assets/archive/${file}.webp" src="assets/archive/${file}.mp4"></video><a class="link" href="assets/archive/${file}.mp4" target="_blank" rel="noopener">Открыть видео отдельно ↗</a>`, "large");
+      break;
+    }
     case "photo":
     case "prevphoto":
     case "nextphoto":
@@ -1451,19 +1510,26 @@ document.addEventListener("click", (e) => {
       );
       break;
     case "approve":
-      if (!inMembership() || ![3,12].includes(id)) break;
-      pop(
-        "Заявка проверена",
-        demo +
-          paymentDetails() +
-          B(
-            "donate:" + v,
-            "Имитировать оплату " + money(id === 3 ? 1000 : 3000),
-          ),
-      );
+      if (!inMembership() || ![3,12].includes(id) || pendingPlan !== id) break;
+      approvedPlan = id;
+      pendingPlan = null;
+      pop("Благотворительный взнос",
+        tag("Заявка одобрена · Демо") + paymentDetails() + beneficiary() +
+        `<div class="line">Сумма взноса <b>${money(id === 3 ? 1000 : 3000)}</b></div>
+        <small>Получатель и назначение платежа заданы организацией и не редактируются.</small>` +
+        B("bank:" + id, "Перейти к оплате картой") + demo, "bankPreview");
+      break;
+    case "bank":
+      if (!inMembership() || !approvedPlan || approvedPlan !== id) break;
+      pop("Оплата картой",
+        tag("Пример формы банка") + paymentDetails() +
+        `<div class="demoCard"><small>Номер демонстрационной карты</small><strong>•••• •••• •••• 0000</strong></div>
+        <small>При оплате данные карты вводятся на странице банка. Здесь используется тестовая карта. Деньги не списываются.</small>` +
+        B("donate:"+id, "Имитировать оплату " + money(id === 3 ? 1000 : 3000)), "bankPreview");
       break;
     case "donate": {
-      if (!inMembership() || ![3,12].includes(id)) break;
+      if (!inMembership() || !approvedPlan || id !== approvedPlan) break;
+      approvedPlan = null;
       let d = new Date();
       d.setMonth(d.getMonth() + id);
       state.demoContribution = id === 3 ? 1000 : 3000;
@@ -1530,6 +1596,7 @@ document.addEventListener("submit", (e) => {
       break;
     case "membership":
       if (!inMembership() || !["3","12"].includes(d.months)) break;
+      pendingPlan = Number(d.months);
       pop(
         "Заявка на проверке",
         "<p>Оплата пока недоступна. Организация проверит заявку и сообщит о решении. Ниже можно посмотреть пример одобрения.</p>" +

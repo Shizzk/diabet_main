@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Медалисты · Подготовка карточек</title>
+  <link rel="stylesheet" href="site.css?v=5">
+  <style>
+    main.wrap {max-width:1160px;padding-block:36px}
+    .columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+    #preview img {width:100%;max-height:350px;object-fit:contain;background:var(--mist)}
+    #preview p {line-height:1.55;white-space:pre-line}
+    form.panel {padding:24px}
+    [hidden]{display:none!important}
+    input[type=file]{padding:12px;height:auto}
+    #report {font-weight:600}
+    @media(max-width:770px){.columns {grid-template-columns:1fr}h1{font-size:30px}}
+  </style>
+</head>
+<body>
+<main class="wrap stack">
+  <a class="link" href="index.html#about" target="_blank" rel="noopener">Открыть раздел «Об организациях» ↗</a>
+  <h1>Карточки медалистов</h1>
+  <p>Подготовьте историю и проверьте, как она выглядит. Изменения хранятся в этой вкладке до перезагрузки. Скачайте файл для публикации и передайте его администратору сайта.</p>
+  <div class="columns">
+    <form class="panel stack" id="record">
+      <label>Карточка<select id="choose"></select></label>
+      <label>Награда<select name="medal"><option value="joslin">Медаль Джослина</option><option value="mayorov">Медаль имени А. Ю. Майорова</option></select></label>
+      <label>Фамилия, имя и отчество<input name="person" required maxlength="130"></label>
+      <label>Дата вручения<input type="date" name="date" required></label>
+      <label>Фотография<input type="file" accept="image/jpeg,image/png,image/webp" id="file" required></label>
+      <label>Краткая история<textarea name="story" rows="6" required maxlength="4000"></textarea></label>
+      <button class="btn" type="submit">Сохранить в подборку</button>
+      <div role="status" id="report"></div>
+    </form>
+    <div class="stack">
+      <div class="tag">Предпросмотр</div>
+      <div class="stack" id="preview">
+        <img alt="" hidden>
+        <h3></h3><b></b><small></small><p></p>
+      </div>
+      <button id="download" class="btn outline" disabled>Скачать файл для публикации</button>
+      <small>Файл medalists.js содержит все сохранённые карточки. Сохраните изменения перед скачиванием. Для размещения истории и фото получите согласие героя публикации.</small>
+    </div>
+  </div>
+</main>
+<script src="medalists.js?v=5"></script>
+<script src="editor.js?v=5"></script>
+</body>
+</html>

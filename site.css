@@ -2178,3 +2178,79 @@ dialog.photoView { width:min(940px,94vw); padding:20px; }
   .albumControls { font-size:14px; }
   .orgDetails { font-size:15px; }
 }
+
+/* Фотоархив и истории */
+.proof,.recipientGrid,.filmGrid,.lifeGrid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(14px,2vw,28px);
+}
+.proof {gap:14px;max-width:570px}
+.proof img {aspect-ratio:1.75;object-position:50% 45%}
+.proof .albumPhoto i {width:27px;height:27px;right:8px;bottom:8px}
+.tributes .medals {grid-template-columns: minmax(0, 2fr) minmax(0,3fr);background:var(--mint);margin-top:8px}
+.tributes .medals h3 {font-size:clamp(22px,2vw,30px);line-height:1.24}
+.tributes .medals img {aspect-ratio:3/2}
+.recipientGrid {margin:8px 0 20px}
+.lifeCard,.filmCard {
+  width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;
+  justify-content:flex-start;gap:6px;border:1px solid var(--line);border-radius:var(--rad);
+  overflow:hidden;padding-bottom:22px;transition:box-shadow var(--lift),border-color var(--fade);
+}
+:is(.lifeCard,.filmCard)>span {display:block;width:100%;overflow:hidden;position:relative;margin-bottom:12px}
+:is(.lifeCard,.filmCard)>:not(span) {margin-inline:clamp(14px,2vw,24px)}
+:is(.lifeCard,.filmCard) strong {font-size:clamp(18px,1.55vw,23px);line-height:1.3;overflow-wrap:anywhere}
+:is(.lifeCard,.filmCard) img {width:100%;aspect-ratio:1.94;border-radius:0;object-position:50% 36%;transition:transform var(--zoom)}
+.lifeCard img[src$="/09.webp"] {object-position:50% 42%}
+.lifeCard small {font-size:15px}
+.lifeCard b {margin-top:auto;padding-top:10px;color:#35694f;font-size:15px}
+.lifeCard svg {margin-left:4px;transition:transform var(--lift)}
+.lifeGrid {align-items:center}
+.lifeGrid img {width:100%;max-height:62dvh;object-fit:contain}
+.lifeGrid p {line-height:1.65}
+.lifeStory .close {flex-shrink:0}
+.archive .albumGrid {row-gap:26px;margin-top:8px}
+.archive .albumPhoto img {object-position:50% 39%}
+.archive img[src$="54.webp"] {object-fit:contain;background:var(--mist)}
+.filmCard img {aspect-ratio:16/9}
+.filmCard small,.filmCard i {position:absolute;background:#15332deb;color:white}
+.filmCard i {inset:50% auto auto 50%;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;display:grid;place-items:center;transition:background var(--fade)}
+.filmCard small {bottom:14px;right:14px;padding:3px 8px;border-radius:6px}
+.filmCard p {font-size:15px;color:#4f645d}
+.quiz img {object-position:82% center}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  :is(.lifeCard,.filmCard):hover {box-shadow:0 12px 30px #1e454012;border-color:#bdd7c9}
+  :is(.lifeCard,.filmCard):hover img {transform:scale(1.035)}
+  .lifeCard:hover svg {transform:translateX(4px)}
+  .filmCard:hover i {background:var(--accent)}
+}
+@media(max-width:980px) {
+  .tributes .medals {grid-template-columns:1fr}
+  .tributes .medals .albumPhoto {max-width:430px;justify-self:center}
+  .archive .albumGrid {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+}
+@media(max-width:700px) {
+  .tributes,.lifeGrid {gap:16px}
+  .lifeCard img {aspect-ratio:1.5}
+  .lifeGrid img {max-height:38dvh}
+  .lifeGrid,.recipientGrid,.filmGrid {grid-template-columns:1fr}
+  .archive .albumGrid {row-gap:18px}
+  .archive .albumPhoto {font-size:14px;gap:7px}
+  .archive .albumPhoto i {width:25px;height:25px;right:6px;bottom:6px}
+  .archive .albumPhoto img {aspect-ratio:1.16}
+  .archive .albumPhoto span {border-radius:10px}
+  .orgIntro h2 {text-wrap:balance}
+  .tributes .medals {padding:16px}
+  .tributes .medals p {font-size:15px}
+  .lifeStory h2 {font-size:21px}
+}
+.bankPreview .paymentDetails,.demoCard {background:var(--mist);padding:18px;border-radius:var(--rad)}
+.bankPreview .paymentDetails p {font-size:15px}
+.demoCard {background:var(--ink);color:#fff;display:grid;gap:12px}
+.demoCard strong {letter-spacing:.08em;font-size:18px}
+.demoCard small {color:#dae8df}
+.bankPreview .btn {width:100%}
+.beneficiary summary {font-weight:700;color:#30684e}
+.beneficiary dl {margin-bottom:0}
+.beneficiary dl div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-block:7px;font-size:14px}
+.beneficiary dd {margin:0;color:#536861;overflow-wrap:anywhere}
