@@ -2254,3 +2254,56 @@ dialog.photoView { width:min(940px,94vw); padding:20px; }
 .beneficiary dl {margin-bottom:0}
 .beneficiary dl div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-block:7px;font-size:14px}
 .beneficiary dd {margin:0;color:#536861;overflow-wrap:anywhere}
+
+/* Medalist portraits and supporting documents */
+@media(min-width:950px) {
+  .recipientGrid.groupThree {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .groupThree .lifeCard img {aspect-ratio:1.35}
+}
+.lifeCard img[src$="/ulyanova.webp"] {object-position:center 25%}
+.lifeCard img[src$="/09.webp"] {object-position:center 38%}
+dialog.lifeStory {width:min(980px,94vw)}
+.lifeGrid {grid-template-columns:minmax(0, 4fr) minmax(0, 6fr);align-items:start}
+.lifeMedia {display:grid;gap:12px}
+.lifePhoto {display:block;position:relative;width:100%;cursor:zoom-in}
+.lifePhoto img {width:100%;max-height:46dvh;object-fit:contain;background:var(--mist)}
+.lifePhoto i {position:absolute;bottom:10px;right:10px;background:#fffffff0;border-radius:50%;display:grid;place-items:center;width:34px;height:34px}
+.lifePaper {
+  display:grid;grid-template-columns:54px 1fr 22px;gap:12px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:var(--rad);
+  text-align:left;cursor:zoom-in;font-size:15px;line-height:1.35;
+}
+.lifePaper img {height:66px;object-fit:contain;border-radius:0}
+.lifePaper small {margin-top:4px}
+.lifePaper svg {color:var(--green)}
+.lifePaper:is(:hover,:focus-visible) {background:var(--mint);border-color:#a6c1af}
+.evidence .heading {align-items:start}
+.evidence .close {flex-shrink:0}
+.evidenceBar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.evidenceBar button {gap:6px}
+.evidenceZoom {display:block;width:100%;overflow:auto;max-height:64dvh;cursor:zoom-in}
+.evidenceZoom img {margin:auto;max-height:63dvh;border-radius:0}
+.evidenceZoom.zoomed {cursor:zoom-out}
+.evidenceZoom.zoomed img {max-width:none;max-height:none;width:auto;min-width:100%}
+.beneficiary small {margin:10px 0}
+.beneficiary dd {font-variant-numeric:tabular-nums}
+@media(min-width:701px) {
+  .lifeMedia {position:sticky;top:0}
+  .lifeGrid .stack {align-self:center}
+}
+@media(max-width:700px) {
+  .recipientGrid,.lifeGrid {grid-template-columns:1fr}
+  dialog.lifeStory {padding:18px}
+  .lifeMedia {gap:9px}
+  .lifePhoto img {max-height:36dvh}
+  .lifePaper {grid-template-columns:44px 1fr 18px;font-size:14px;padding:8px 10px;gap:10px}
+  .lifePaper img {height:54px}
+  .evidence .heading h2 {font-size:20px}
+  .evidenceZoom {max-height:56dvh}
+  .evidenceZoom img {max-height:55dvh}
+}
+:is(.lifeStory,.evidence,.bankPreview) .heading {display:grid;grid-template-columns:1fr 36px;align-items:start;gap:12px}
+:is(.lifeStory,.evidence,.bankPreview) .heading h2 {text-wrap:balance}
+@media(min-width:950px) {
+  .groupThree .lifeCard strong {max-width:19ch;min-height:2.6em}
+}

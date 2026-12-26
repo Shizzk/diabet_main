@@ -263,7 +263,7 @@ function openPhoto(i) {
   if (focus) modal.querySelector('[data-do^="' + focus + '"]')?.focus({preventScroll:true});
 }
 modal.addEventListener("keydown", (e) => {
-  if (!modal.classList.contains("photoView")) return;
+  if (!modal.classList.contains("photoView") || modal.classList.contains("evidence")) return;
   const cmd = {ArrowLeft:"prevphoto", ArrowRight:"nextphoto"}[e.key];
   if (cmd) modal.querySelector('[data-do^="' + cmd + '"]').click();
 });
@@ -276,14 +276,43 @@ function portrait(p) {
   const src = p.photo.startsWith("data:image/") ? p.photo : "assets/" + p.photo;
   return `<img loading="lazy" src="${esc(src)}" alt="${esc(p.name)}">`;
 }
-function showPerson(p) {
-  pop(esc(p.name), `<div class="lifeGrid">${portrait(p)}<div class="stack">${tag(awards[p.medal][0])}<b>${awardDate(p)}</b><p>${esc(p.story)}</p>
-    ${p.source ? `<a href="${esc(p.source)}" target="_blank" rel="noopener" class="link">Публикация о вручении ↗</a>` : ""}</div></div>`, "large lifeStory");
+function showPerson(id) {
+  const p = medalists[id];
+  if (!p) return;
+  const papers = (p.documents || []).map((doc, i) =>
+    B("paperView:" + id + ":" + i,
+      `${img(esc(doc.file))}<span><strong>${esc(doc.title)}</strong><small>${esc(doc.caption)}</small></span>${I("plus", 20)}`,
+      "lifePaper", "Увеличить · " + esc(doc.title))
+  ).join("");
+  pop(esc(p.name), `<div class="lifeGrid">
+    <div class="lifeMedia">
+      ${B("paperView:" + id + ":photo", portrait(p) + "<i>" + I("plus", 20) + "</i>", "lifePhoto", "Увеличить фото награждения")}
+      ${papers}
+    </div>
+    <div class="stack">${tag(awards[p.medal][0])}<b>Вручение · ${awardDate(p)}</b>
+      ${p.story.split(/\n{2,}/).map(line => para(esc(line))).join("")}
+      ${p.source ? `<a href="${esc(p.source)}" target="_blank" rel="noopener" class="link">Публикация о вручении ↗</a>` : ""}
+    </div></div>`, "large lifeStory");
+}
+function showEvidence(id, key) {
+  const p = medalists[id];
+  if (!p) return;
+  const photo = key === "photo";
+  const doc = !photo && p.documents?.[Number(key)];
+  if (!photo && !doc) return;
+  const title = photo ? "Вручение медали" : doc.title;
+  const full = photo ? portrait(p) : img(esc(doc.file), doc.title);
+  pop(esc(title),
+    `<div class="evidenceBar">${B("life:" + id, I("arrow-left",18)+" К истории", "link")}
+      <small>${esc(p.name)} · ${photo ? awardDate(p) : esc(doc.caption)}</small>
+    </div><button type="button" class="evidenceZoom" data-do="magnify" aria-label="Увеличить" aria-pressed="false">${full}</button>`, "photoView evidence");
+  modal.querySelector(".evidenceBar button").focus({preventScroll:true});
 }
 function awardGroup(key) {
   const [title, i, start, end] = awards[key];
+  const count = medalists.filter(p => p.medal === key).length;
   return `<div class="medals">${photoButton(i,false)}<div class="stack"><h3>${title}</h3><p>${start}</p><p>${end}</p></div></div>
-    <div class="recipientGrid">${medalists.map((p,j) => p.medal === key ? B("life:"+j,
+    <div class="recipientGrid${count > 2 ? " groupThree" : ""}">${medalists.map((p,j) => p.medal === key ? B("life:"+j,
       `<span>${portrait(p)}</span><strong>${esc(p.name)}</strong><small>Вручение · ${awardDate(p)}</small><b>Читать историю ${I("arrow-right",18)}</b>`,
       "lifeCard") : "").join("")}</div>`;
 }
@@ -661,19 +690,22 @@ let pendingPlan = null, approvedPlan = null;
 const inMembership = () => state.logged && routeInfo()[0] === "membership";
 // Display only. The bank integration must set recipient and purpose server-side.
 const bankFields = [
-  ["ИНН", ""], ["КПП", ""], ["Банк", ""], ["БИК", ""],
-  ["Расчётный счёт", ""], ["Корреспондентский счёт", ""]
+  ["ИНН", "7451239637"], ["КПП", "744901001"], ["ОГРН", "1067400010325"],
+  ["Банк", "ООО «Банк Точка»"], ["БИК", "044525104"],
+  ["Расчётный счёт", "40703810905270000030"], ["Корреспондентский счёт", "30101810745374525104"],
+  ["Юридический адрес", copy.address]
 ];
 const beneficiary = () => `<details class="beneficiary">
   <summary>Банковские реквизиты МОО</summary>
-  <dl>${bankFields.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value) || "Уточняется"}</dd></div>`).join("")}</dl>
+  <small>Демонстрационная форма. Не используйте эти данные для перевода.</small>
+  <dl>${bankFields.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
   </details>`;
 const paymentDetails = () =>
   `<div class="paymentDetails"><small>Получатель</small><p>${copy[12][9]}</p><small>Назначение платежа</small><p class="purpose">${copy[12][15]}</p></div>`;
 function membership() {
   const c = copy[12];
   return split(
-    `<div class="stack">${img("club.webp", "", "wide")}<h3>${c[8]}</h3>${paymentDetails()}<small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
+    `<div class="stack">${img("club.webp", "", "wide")}<h3>${c[8]}</h3>${paymentDetails()}${beneficiary()}<small>Сначала организация проверит заявку. Только после одобрения в кабинете появится возможность внести взнос. В демоверсии проверка и оплата имитируются.</small></div>`,
     panel(
       form(
         "membership",
@@ -1265,8 +1297,18 @@ document.addEventListener("click", (e) => {
     id = Number(v);
   switch (op) {
     case "life":
-      if (medalists[id]) showPerson(medalists[id]);
+      showPerson(id);
       break;
+    case "paperView":
+      showEvidence(id, w);
+      break;
+    case "magnify": {
+      const zoomed = b.classList.toggle("zoomed");
+      b.setAttribute("aria-pressed", String(zoomed));
+      b.setAttribute("aria-label", zoomed ? "Уменьшить" : "Увеличить");
+      if (!zoomed) modal.scrollTop = 0;
+      break;
+    }
     case "film": {
       if (!films[id]) break;
       $("audio")?.pause();
